@@ -1,0 +1,2051 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ChemTrack</title>
+<style>
+:root{color-scheme:light}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font:14px system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+img{max-width:100%}
+[hidden]{display:none!important}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: one column on phones, two panes from 900 px up (lesson list beside progress, question beside the question map).
+   Copper-sulfate blue is the only accent;
+   green and pink are reserved for right and wrong, amber marks paid lessons.
+   Plex Sans carries Latin and Plex Sans Arabic carries Arabic, so formulas and Arabic questions sit in one voice. */
+:root{
+  --font-body:'IBM Plex Sans','IBM Plex Sans Arabic',system-ui,-apple-system,'Segoe UI',Roboto,'Noto Sans Arabic',Arial,sans-serif;
+  --font-mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --bg:#F2F6F8;--surface:#FFFFFF;--surface-2:#E8EFF3;--ink:#13232D;--muted:#4F6471;--line:#D3DEE4;
+  --accent:#1B5CB8;--on-accent:#FFFFFF;--accent-soft:#E3EDFA;
+  --good:#17724A;--good-soft:#DDF2E6;--bad:#B4234F;--on-bad:#FFFFFF;--bad-soft:#FAE5EC;--warn:#8F4B00;--warn-soft:#FBEBD0;
+  --shadow:0 1px 2px rgba(19,35,45,.08),0 10px 28px rgba(19,35,45,.14);
+  --r:14px;--r-sm:10px;
+  -webkit-text-size-adjust:100%;text-size-adjust:100%;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0D1A21;--surface:#14262F;--surface-2:#1C3340;--ink:#E6EEF2;--muted:#9DB2BD;--line:#2B4655;
+    --accent:#7DAEFF;--on-accent:#0B1B2E;--accent-soft:#1B3050;
+    --good:#5CD39A;--good-soft:#12382A;--bad:#FF8DB0;--on-bad:#3A0F20;--bad-soft:#4A1A2E;--warn:#F2B15F;--warn-soft:#41300F;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 28px rgba(0,0,0,.5);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0D1A21;--surface:#14262F;--surface-2:#1C3340;--ink:#E6EEF2;--muted:#9DB2BD;--line:#2B4655;
+  --accent:#7DAEFF;--on-accent:#0B1B2E;--accent-soft:#1B3050;
+  --good:#5CD39A;--good-soft:#12382A;--bad:#FF8DB0;--on-bad:#3A0F20;--bad-soft:#4A1A2E;--warn:#F2B15F;--warn-soft:#41300F;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 28px rgba(0,0,0,.5);
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 var(--font-body);-webkit-text-size-adjust:100%}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{text-wrap:balance}
+button,input,textarea,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.shell{max-width:760px;margin:0 auto;padding-block:12px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.bar{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;min-height:48px;margin-bottom:10px}
+.bar .btn{white-space:nowrap;flex:none}
+.ellip{display:inline-block;max-width:5.5em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
+.bar h1{font-size:18px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.brand{display:flex;align-items:center;gap:8px;font-weight:600;font-size:18px;letter-spacing:.01em}
+.brand .ic{color:var(--accent)}
+.sp{flex:1;min-width:0}
+.hero{font-size:26px;line-height:1.2;font-weight:600}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.stack{display:grid;gap:14px}
+.row{display:flex;align-items:center;gap:10px}
+.wrap{flex-wrap:wrap}
+.ic{display:inline-flex;vertical-align:middle;flex:none}
+.ic svg{display:block}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:var(--r-sm);border:1px solid transparent;background:var(--accent);color:var(--on-accent);font-weight:600;cursor:pointer;text-decoration:none;line-height:1.2;text-align:center}
+.btn:active{transform:translateY(1px)}
+.btn[disabled]{opacity:.45;cursor:not-allowed;filter:none;transform:none}
+.btn.sec{background:var(--surface);color:var(--ink);border-color:var(--line)}
+.btn.soft{background:var(--accent-soft);color:var(--accent)}
+.btn.ghost{background:transparent;color:var(--accent)}
+.btn.danger{background:var(--bad);color:var(--on-bad)}
+.btn.dline{background:transparent;color:var(--bad);border-color:var(--bad)}
+.btn.sm{min-height:36px;padding:0 12px;font-size:14px}
+.btn.block{width:100%}
+.btn.sq{width:36px;padding:0}
+.field{display:grid;gap:6px;margin-bottom:14px}
+.lbl{font-size:13px;font-weight:600;color:var(--muted)}
+.hint{font-size:13px;color:var(--muted)}
+input[type=text],input[type=email],input[type=password],input[type=number],input[type=url],textarea,select{width:100%;min-height:44px;padding:10px 12px;border-radius:var(--r-sm);border:1px solid var(--line);background:var(--surface)}
+textarea{min-height:96px;resize:vertical;line-height:1.45}
+input:focus,textarea:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.card>h2{font-size:17px;margin-bottom:10px}
+.note{padding:10px 12px;border-radius:var(--r-sm);background:var(--surface-2);font-size:14px}
+.note.warn{background:var(--warn-soft);color:var(--warn)}
+.note.bad{background:var(--bad-soft);color:var(--bad)}
+.empty{padding:26px 16px;text-align:center;color:var(--muted)}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--surface-2);color:var(--muted);white-space:nowrap}
+.chip.free{background:var(--good-soft);color:var(--good)}
+.chip.paid{background:var(--warn-soft);color:var(--warn)}
+.chip.demo{background:var(--accent-soft);color:var(--accent)}
+.chip.bad{background:var(--bad-soft);color:var(--bad)}
+button.chip{border:0;cursor:pointer;min-height:32px;padding:0 12px;font-size:13px}
+.avatar{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);font-weight:600;flex:none}
+button.avatar{border:0;cursor:pointer;font-size:15px}
+.prof{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--surface);cursor:pointer;text-align:left;min-height:56px}
+.prof .nm{font-weight:600;overflow-wrap:anywhere}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-sm);padding:10px 12px}
+.stat b{display:block;font:500 22px/1.2 var(--font-mono);font-variant-numeric:tabular-nums}
+.stat span{font-size:12px;color:var(--muted)}
+.chap{padding:0;overflow:hidden}
+.chap-h{display:flex;align-items:baseline;gap:10px;padding:14px 16px 10px}
+.chap-h .no{font:500 12px var(--font-mono);color:var(--muted);text-transform:uppercase;letter-spacing:.08em;flex:none}
+.chap-h h2{font-size:17px;min-width:0;overflow-wrap:anywhere}
+.lrow{display:flex;align-items:center;gap:12px;width:100%;padding:12px 16px;border:0;border-top:1px solid var(--line);background:transparent;text-align:left;cursor:pointer;color:inherit}
+.lrow .body{flex:1;min-width:0}
+.lrow .t{font-weight:600;overflow-wrap:anywhere;display:block}
+.lrow .meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-top:2px}
+.tile{flex:none;display:grid;place-items:center;min-width:46px;height:38px;padding:0 6px;border-radius:8px;border:1px solid var(--line);background:var(--surface-2);font:500 14px var(--font-mono);font-variant-numeric:tabular-nums}
+.meter{display:flex;height:6px;border-radius:99px;background:var(--surface-2);overflow:hidden;margin-top:8px}
+.meter i{display:block;height:100%}
+.meter .r{background:var(--good)}
+.meter .f{background:var(--accent)}
+.meter .m{background:var(--bad)}
+.qmap{display:flex;flex-wrap:wrap;gap:6px}
+.qchip{min-width:36px;height:36px;padding:0 4px;border-radius:8px;border:1.5px solid var(--line);background:var(--surface);font:500 13px var(--font-mono);cursor:pointer;color:var(--muted)}
+.qchip.right{background:var(--good-soft);border-color:var(--good);color:var(--good)}
+.qchip.missed{background:var(--bad-soft);border-color:var(--bad);color:var(--bad)}
+.qchip.fixed{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.qchip.cur{outline:2px solid var(--accent);outline-offset:2px}
+.lhead{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;min-width:0}
+/* Long lessons (more than 12 questions): the numbered map sits behind an "All questions" button on phones and tablets,
+   so the question is the first thing on screen. The 5px padding keeps the current chip's outline from being clipped. */
+.lside.many{gap:10px}
+.lside.many .qmap{display:none}
+.lside.many .qmap.open{display:flex;position:relative;max-height:min(44vh,320px);overflow-y:auto;padding:5px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.qhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;font-size:13px;color:var(--muted)}
+.qtext{font-size:18px;line-height:1.55;white-space:pre-line;margin:0 0 14px;overflow-wrap:anywhere}
+.qtext sub,.qtext sup,.opt-t sub,.opt-t sup,.ex sub,.ex sup,.preview sub,.preview sup,.fx sub,.fx sup{font-size:.72em;line-height:0}
+.opts{display:grid;gap:10px;margin:0 0 14px;padding:0;border:0;min-width:0}
+.opt{display:flex;align-items:flex-start;gap:12px;padding:12px 14px;border:1.5px solid var(--line);border-radius:var(--r-sm);background:var(--surface);cursor:pointer;min-height:48px}
+.opt input{margin:3px 0 0;accent-color:var(--accent);width:18px;height:18px;flex:none}
+.opt.sel{border-color:var(--accent);background:var(--accent-soft)}
+.opt.right{border-color:var(--good);background:var(--good-soft);cursor:default}
+.opt.wrong{border-color:var(--bad);background:var(--bad-soft);cursor:default}
+.opt.dim{opacity:.6;cursor:default}
+.opt-t{flex:1;min-width:0;overflow-wrap:anywhere;white-space:pre-line}
+.opt .mk{flex:none;margin-top:1px}
+.opt.right .mk{color:var(--good)}
+.opt.wrong .mk{color:var(--bad)}
+.numrow{display:flex;gap:10px;align-items:center;margin-bottom:14px}
+.numrow input{max-width:200px;font-size:20px;font-family:var(--font-mono)}
+.numrow .unit{font-size:18px;overflow-wrap:anywhere}
+.fb{border-radius:var(--r-sm);padding:12px 14px;margin:0 0 12px;border:1px solid}
+.fb.good{background:var(--good-soft);border-color:var(--good)}
+.fb.bad{background:var(--bad-soft);border-color:var(--bad)}
+.fb h3{display:flex;align-items:center;gap:8px;font-size:16px;margin:0 0 4px}
+.fb.good h3{color:var(--good)}
+.fb.bad h3{color:var(--bad)}
+.fb p{margin:4px 0 0;overflow-wrap:anywhere}
+.ex{white-space:pre-line;overflow-wrap:anywhere}
+.lblsm{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:10px 0 2px}
+video{width:100%;max-height:60vh;max-height:60dvh;background:#000;border-radius:var(--r-sm);display:block}
+.vbox{margin:10px 0 12px;display:grid;gap:8px}
+.err{color:var(--bad);font-size:14px;margin:-6px 0 12px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.tab{flex:none;min-height:40px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:var(--surface);cursor:pointer;font-weight:600;color:var(--muted)}
+.tab[aria-selected=true]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.thead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 16px 10px}
+.thead h2{font-size:17px;flex:1;min-width:140px;overflow-wrap:anywhere}
+.thead .no{font:500 12px var(--font-mono);color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.tl{padding:12px 16px;border-top:1px solid var(--line);display:grid;gap:8px}
+.tl .top{display:flex;align-items:center;gap:12px}
+.tl .top .t{font-weight:600;flex:1;min-width:0;overflow-wrap:anywhere}
+.tl .top .btn{flex:none}
+.acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.addrow{display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--line);background:var(--surface-2)}
+.addrow input{flex:1;min-width:0}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:var(--r-sm);overflow:hidden}
+.seg button{min-height:40px;padding:0 16px;border:0;background:var(--surface);color:var(--muted);font-weight:600;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
+.qr{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;padding:12px 0;border-top:1px solid var(--line)}
+.qr .n{font:500 13px var(--font-mono);color:var(--muted);padding-top:3px}
+.qr .tx{overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-line}
+.qr .acts{grid-column:2}
+.pv{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+.pv li{padding:8px 10px;border-radius:8px;background:var(--surface-2);font-size:14px;overflow-wrap:anywhere;border-left:4px solid var(--line)}
+.pv li.ok{border-left-color:var(--good)}
+.pv li.dup{border-left-color:var(--warn)}
+.pv li.err{border-left-color:var(--bad)}
+.preview{padding:8px 10px;border:1px dashed var(--line);border-radius:8px;font-size:15px;white-space:pre-line;min-height:20px;overflow-wrap:anywhere}
+.optedit{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.optedit input[type=radio]{width:20px;height:20px;flex:none;accent-color:var(--accent)}
+.rad{display:grid;place-items:center;width:44px;min-height:44px;flex:none;cursor:pointer}
+.optedit input[type=text]{flex:1;min-width:0}
+.code{font:500 15px var(--font-mono);letter-spacing:.06em}
+.kv{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--line)}
+.kv:first-of-type{border-top:0}
+.kv .sp b{overflow-wrap:anywhere}
+.fmtbox{background:var(--surface-2);border-radius:8px;padding:10px 12px;font:13px/1.5 var(--font-mono);white-space:pre-wrap;overflow-wrap:anywhere}
+details>summary{cursor:pointer;font-weight:600;min-height:36px;display:flex;align-items:center}
+.foot{font-size:12.5px;color:var(--muted);margin:22px 0 0;text-align:center}
+#layer{position:relative;z-index:50}
+.modal{position:fixed;inset:0;background:rgba(8,16,22,.6);display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;padding-top:max(16px,env(safe-area-inset-top,0px));padding-bottom:max(16px,env(safe-area-inset-bottom,0px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.sheet{width:100%;max-width:580px;margin:auto;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:18px}
+.sheet>h2{font-size:18px;margin-bottom:12px}
+.sheet .actions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:16px}
+.toast{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;padding-top:12px;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));pointer-events:none;z-index:60}
+.toast div{pointer-events:auto;background:var(--ink);color:var(--bg);border-radius:var(--r-sm);padding:10px 14px;max-width:520px;font-size:14px;box-shadow:var(--shadow)}
+/* Wide views: home, lessons and the teacher panel get a wider page. Welcome, unlock and practice stay one narrow column. */
+.shell[data-w=wide]{max-width:1120px}
+.home,.lgrid,.tgrid{display:grid;gap:14px}
+.side,.lside,.tside,.chapters{display:grid;gap:14px;align-content:start;min-width:0}
+.lq{min-width:0}
+@media (min-width:700px){
+  .shell{padding-left:max(24px,env(safe-area-inset-left,0px));padding-right:max(24px,env(safe-area-inset-right,0px))}
+  .hero{font-size:30px}
+  .qtext{font-size:19px}
+}
+@media (min-width:900px){
+  .home{grid-template-columns:minmax(260px,320px) minmax(0,1fr);gap:22px;align-items:start}
+  .home>.side{position:sticky;top:12px}
+  .lgrid{grid-template-columns:minmax(0,1fr) 300px;grid-template-areas:"q side";gap:22px;align-items:start}
+  .lgrid>.lq{grid-area:q}
+  .lgrid>.lside{grid-area:side;position:sticky;top:12px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+  /* wide screens: no button, the map stays in the side panel and scrolls inside it so the panel never grows taller than the window */
+  .lside.many{gap:12px}
+  .lside.many .mapbtn{display:none}
+  .lside.many .qmap,.lside.many .qmap.open{display:flex;position:relative;max-height:calc(100vh - 190px);overflow-y:auto;padding:5px;border:0;background:none;border-radius:0}
+  .tgrid{grid-template-columns:minmax(260px,340px) minmax(0,1fr);gap:22px;align-items:start}
+  .tgrid>.tside{position:sticky;top:12px}
+  .tgrid>.note{grid-column:1/-1}
+  .grid2{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+  .grid2>.full,.grid2>.note{grid-column:1/-1}
+}
+/* Mouse only: touch screens keep a hover colour after a tap, so hover styles stay off there. */
+@media (hover:hover){
+  .btn:hover{filter:brightness(1.07)}
+  .prof:hover,.lrow:hover{background:var(--surface-2)}
+  button.chip:hover,button.avatar:hover{filter:brightness(.95)}
+  .qchip:hover{border-color:var(--accent)}
+}
+.prof:active,.lrow:active{background:var(--surface-2)}
+a,button,input,select,textarea,label,summary{touch-action:manipulation}
+button,.opt,.lrow,.prof,.qchip{-webkit-tap-highlight-color:transparent}
+/* Finger-sized targets on touch screens (44 px is Apple's minimum; Android asks for 48 dp, which the main buttons already meet). */
+@media (pointer:coarse){
+  .btn.sm{min-height:44px}
+  .btn.sq{width:44px}
+  .qchip{min-width:44px;height:44px}
+  button.chip{min-height:44px}
+  button.avatar{width:44px;height:44px}
+  .seg button,.tab{min-height:44px}
+  details>summary{min-height:44px}
+  .optedit input[type=radio]{width:24px;height:24px}
+  .optedit .btn.sq{width:44px;height:44px}
+}
+@media (max-width:420px){.stat b{font-size:19px}.hero{font-size:23px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+
+<div class="shell" id="shell">
+  <header class="bar" id="bar"></header>
+  <main id="main"><p style="padding:28px 16px;color:#555;font-size:16px">Loading ChemTrack…</p></main>
+  <p class="foot" id="foot"></p>
+</div>
+<div id="layer"></div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+window.CHEMTRACK_CONFIG = {
+  apiKey: "AIzaSyDPf9OmwOfn0AFYEiNAxd0dH8iJSqjGcwo",
+  authDomain: "chemtrack-32741.firebaseapp.com",
+  projectId: "chemtrack-32741",
+  appId: "1:1037236538656:web:85d19d06119edfb7511b45"
+};
+
+</script>
+<script>
+(function(){
+'use strict';
+/*CORE-START*/
+/* ===== Core: pure functions, no DOM ===== */
+var ARABIC_DIGITS=/[٠-٩۰-۹]/g;
+function normDigits(s){return String(s).replace(ARABIC_DIGITS,function(ch){var c=ch.charCodeAt(0);return String(c>=0x06F0?c-0x06F0:c-0x0660);});}
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+
+/* Formulas are written H_2O, Mg^2+, ->  (also <=> for equilibrium, _{...} and ^{...} for longer scripts). Input is escaped first. */
+function fmt(s){
+  var t=esc(s);
+  t=t.replace(/&lt;=&gt;|&lt;-&gt;/g,'⇌').replace(/-&gt;/g,'→');
+  t=t.replace(/_\{([^}]*)\}|_(\d+)|_([A-Za-z]+\d*)/g,function(m,a,b,c){return '<sub>'+(a!==undefined?a:(b!==undefined?b:c))+'</sub>';});
+  t=t.replace(/\^\{([^}]*)\}|\^([+\-−]?\d+[+\-−]?|[+\-−])/g,function(m,a,b){var v=(a!==undefined?a:b);return '<sup>'+v.replace(/-/g,'−')+'</sup>';});
+  return t;
+}
+function oneLine(s){return String(s==null?'':s).replace(/\s+/g,' ').trim();}
+function normText(s){return oneLine(s).toLowerCase();}
+function newId(p){return p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
+function eid(id){return String(id).replace(/[^A-Za-z0-9-]/g,'-');}
+function fnv(s){var h=0x811c9dc5;for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0;}return ('00000000'+h.toString(16)).slice(-8);}
+function pinHash(id,pin){return fnv('ct:'+id+':'+pin)+fnv(pin+':'+id+':ct');}
+var CODE_CHARS='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+function genCode(){var a=new Uint8Array(8);globalThis.crypto.getRandomValues(a);var s='';for(var i=0;i<8;i++){s+=CODE_CHARS[a[i]%CODE_CHARS.length];if(i===3)s+='-';}return s;}
+function normCode(s){return String(s==null?'':s).toUpperCase().replace(/[^A-Z0-9]/g,'');}
+
+/* ----- numbers ----- */
+function cleanNum(s){
+  return normDigits(s).replace(/[−‒–—]/g,'-').replace(/×/g,'x').replace(/٫/g,'.').replace(/٬/g,'').replace(/[\s  ]/g,'');
+}
+function parsePlain(t){
+  var m=/^([+-]?(?:\d+\.?\d*|\.\d+))(?:[eE]([+-]?\d+)|[x*]10\^?\(?([+-]?\d+)\)?)$/.exec(t);
+  if(m){return Number(m[1]+'e'+(m[2]!==undefined?m[2]:m[3]));}
+  if(/^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(t)){return parseFloat(t);}
+  return NaN;
+}
+/* A student may type 0,25 or 1,500. When a comma could mean either a decimal point or thousands, both readings are returned. */
+function numCandidates(raw){
+  var s=cleanNum(raw==null?'':raw),out=[];
+  function push(t){var v=parsePlain(t);if(isFinite(v)&&out.indexOf(v)<0)out.push(v);}
+  if(!s)return out;
+  if(s.indexOf(',')>=0){
+    if(s.indexOf('.')>=0){push(s.replace(/,/g,''));}
+    else{push(s.replace(',','.'));if(/^[+-]?\d{1,3}(,\d{3})+$/.test(s))push(s.replace(/,/g,''));}
+  }else{push(s);}
+  return out;
+}
+function markMcq(q,picked){return picked===Number(q.correct);}
+function markNum(q,raw){
+  var c=numCandidates(raw);
+  if(!c.length)return {valid:false,ok:false};
+  var ans=Number(q.answer);
+  var tol=(q.tolerance===undefined||q.tolerance===null||q.tolerance==='')?0:Math.abs(Number(q.tolerance));
+  if(!isFinite(tol))tol=0;
+  var scale=Math.max(1,Math.abs(ans));
+  var allow=Math.max(tol,1e-9*scale)+1e-12*scale;
+  var ok=c.some(function(v){return Math.abs(v-ans)<=allow;});
+  return {valid:true,ok:ok,value:c[0]};
+}
+function numText(n){
+  var v=Number(n);if(!isFinite(v))return String(n);
+  var s=String(v);
+  if(/e/i.test(s)){var m=/^(-?[\d.]+)e([+-]?\d+)$/i.exec(s);if(m)return m[1]+'×10^{'+m[2].replace(/^\+/,'')+'}';}
+  return s;
+}
+function answerText(q){
+  if(q.type==='mcq'){var o=(q.options||[])[q.correct];return o==null?'':String(o);}
+  return numText(q.answer)+(q.unit?' '+q.unit:'');
+}
+
+/* ----- paste many questions ----- */
+var Q_RE=/^\s*Q\s*\d*\s*[:：]\s?/i;
+function parseBulk(raw){
+  var text=String(raw==null?'':raw).replace(/\r\n?/g,'\n').replace(/[ ‎‏﻿]/g,' ');
+  var lines=text.split('\n'),blocks=[],cur=null,stray=[];
+  lines.forEach(function(line,i){
+    if(Q_RE.test(line)){cur={start:i+1,lines:[line]};blocks.push(cur);}
+    else if(cur){cur.lines.push(line);}
+    else if(line.trim()){stray.push(i+1);}
+  });
+  return {items:blocks.map(parseBlock),stray:stray};
+}
+function parseBlock(b){
+  var o={text:'',options:[],correct:[],explain:'',video:'',answerRaw:undefined,unit:'',tolRaw:undefined};
+  var errors=[],warnings=[],field='q',lastOpt=-1,gap=false,sawE=false,sawNum=false,extra=[];
+  o.text=b.lines[0].replace(Q_RE,'').trim();
+  for(var i=1;i<b.lines.length;i++){
+    var line=b.lines[i].replace(/\s+$/,'');
+    if(!line.trim()){gap=true;continue;}
+    var m;
+    if(!sawE&&!sawNum&&(m=/^\s*(\*)?\s*([A-Za-zء-ي])\s*\)\s?(.*)$/.exec(line))){
+      o.options.push(m[3].trim());if(m[1])o.correct.push(o.options.length-1);lastOpt=o.options.length-1;field='opt';gap=false;continue;
+    }
+    if((m=/^\s*(?:E|Expl(?:anation)?)\s*[:：]\s?(.*)$/i.exec(line))){o.explain=m[1];field='e';sawE=true;gap=false;continue;}
+    if((m=/^\s*(?:V|Video)\s*[:：]\s?(.*)$/i.exec(line))){o.video=m[1].trim();field='v';gap=false;continue;}
+    if((m=/^\s*ANS(?:WER)?\s*[:：]\s?(.*)$/i.exec(line))){o.answerRaw=m[1].trim();field='ans';sawNum=true;gap=false;continue;}
+    if((m=/^\s*UNIT\s*[:：]\s?(.*)$/i.exec(line))){o.unit=m[1].trim();field='unit';sawNum=true;gap=false;continue;}
+    if((m=/^\s*TOL(?:ERANCE)?\s*[:：]\s?(.*)$/i.exec(line))){o.tolRaw=m[1].trim();field='tol';sawNum=true;gap=false;continue;}
+    var add=line.trim();
+    if(field==='q'){o.text+=(gap?'\n\n':'\n')+add;}
+    else if(field==='opt'){o.options[lastOpt]+=' '+add;}
+    else if(field==='e'){o.explain+=(gap?'\n\n':'\n')+add;}
+    else{extra.push(add);}
+    gap=false;
+  }
+  var title=oneLine(o.text).slice(0,80);
+  if(!o.text.trim())errors.push('The question text is empty.');
+  var hasOpts=o.options.length>0,hasAns=o.answerRaw!==undefined,ans=NaN,tol=null;
+  if(hasOpts&&hasAns){errors.push('This question has both choices and ANSWER. Use one or the other.');}
+  else if(!hasOpts&&!hasAns){errors.push('No choices and no ANSWER line.');}
+  else if(hasOpts){
+    if(o.options.length<2)errors.push('Needs at least two choices.');
+    if(o.options.some(function(x){return !x;}))errors.push('One of the choices is empty.');
+    if(o.correct.length===0)errors.push('No correct choice is marked. Put * before the correct choice.');
+    else if(o.correct.length>1)errors.push('More than one choice is marked correct.');
+    if(o.unit||o.tolRaw!==undefined)warnings.push('UNIT and TOLERANCE are ignored on a multiple-choice question.');
+  }else{
+    var ra=cleanNum(o.answerRaw);
+    if(!ra)errors.push('ANSWER is empty.');
+    else if(ra.indexOf(',')>=0)errors.push('Write the ANSWER with a dot for decimals, for example 1.5.');
+    else{ans=parsePlain(ra);if(!isFinite(ans))errors.push('ANSWER must be a number.');}
+    if(o.tolRaw!==undefined&&o.tolRaw!==''){
+      var rt=cleanNum(o.tolRaw);
+      if(rt.indexOf(',')>=0){errors.push('Write the TOLERANCE with a dot for decimals.');}
+      else{var tv=parsePlain(rt);if(!isFinite(tv)||tv<0)errors.push('TOLERANCE must be a number of zero or more.');else tol=tv;}
+    }
+  }
+  if(o.video&&!/^https:\/\/\S+$/i.test(o.video))errors.push('The video link must start with https://');
+  if(extra.length)errors.push('This line was not understood: "'+extra[0].slice(0,60)+'"');
+  if(!errors.length&&!o.explain.trim())warnings.push('No explanation (E:).');
+  var q=null;
+  if(!errors.length){
+    if(hasOpts){q={type:'mcq',text:o.text.trim(),options:o.options.slice(),correct:o.correct[0],explain:o.explain.trim()};}
+    else{q={type:'num',text:o.text.trim(),answer:ans,unit:o.unit,explain:o.explain.trim()};if(tol!==null)q.tolerance=tol;}
+    if(o.video)q.video={link:o.video};
+  }
+  return {line:b.start,title:title,ok:!errors.length,errors:errors,warnings:warnings,q:q};
+}
+function planBulk(parsed,existing){
+  var seen={};(existing||[]).forEach(function(q){seen[normText(q.text)]=1;});
+  var add=[],dup=[],bad=[];
+  parsed.items.forEach(function(it){
+    if(!it.ok){bad.push(it);return;}
+    var k=normText(it.q.text);
+    if(seen[k]){dup.push(it);}else{seen[k]=1;add.push(it);}
+  });
+  return {add:add,dup:dup,bad:bad};
+}
+
+/* ----- progress ----- */
+function recStatus(rec){if(!rec)return 'todo';if(rec.first)return 'right';return rec.cleared?'fixed':'missed';}
+function lessonStats(lesson,prog){
+  var st={total:0,right:0,fixed:0,missed:0,todo:0,done:0};
+  var qs=(lesson&&lesson.questions)||[];st.total=qs.length||(lesson&&lesson.qCount)||0;
+  qs.forEach(function(q){var s=recStatus(prog&&prog[q.id]);st[s]++;if(s!=='todo')st.done++;});
+  return st;
+}
+function pct(a,b){return b?Math.round(100*a/b):0;}
+/*CORE-END*/
+
+/* ===== DOM helpers ===== */
+var $=function(s,r){return (r||document).querySelector(s);};
+/* The built-in append, prepend and replaceChildren print null as the text "null". These wrappers skip null, undefined
+   and false, and accept arrays, so a view can pass "thing or nothing" without checking. */
+['append','prepend','replaceChildren'].forEach(function(name){
+  var native=Element.prototype[name];
+  Element.prototype[name]=function(){
+    var list=[];
+    (function flat(a){for(var i=0;i<a.length;i++){var k=a[i];if(k==null||k===false)continue;if(Array.isArray(k))flat(k);else list.push(k);}})(arguments);
+    return native.apply(this,list);
+  };
+});
+function addKid(el,kid){
+  if(kid==null||kid===false)return;
+  if(Array.isArray(kid)){kid.forEach(function(x){addKid(el,x);});return;}
+  el.append(kid.nodeType?kid:document.createTextNode(String(kid)));
+}
+function h(tag,attrs){
+  var el=document.createElement(tag);
+  if(attrs){
+    for(var k in attrs){
+      var v=attrs[k];
+      if(v==null||v===false)continue;
+      if(k==='class')el.className=v;
+      else if(k==='html')el.innerHTML=v;
+      else if(k==='text')el.textContent=v;
+      else if(k.slice(0,2)==='on')el.addEventListener(k.slice(2),v);
+      else if(k==='value')el.value=v;
+      else if(k==='checked'||k==='disabled'||k==='selected')el[k]=!!v;
+      else el.setAttribute(k,v===true?'':v);
+    }
+  }
+  for(var i=2;i<arguments.length;i++)addKid(el,arguments[i]);
+  return el;
+}
+var ICONS={
+  flask:'<path d="M9 3h6M10 3v6.2L4.8 18.1A2 2 0 0 0 6.5 21h11a2 2 0 0 0 1.7-2.9L14 9.2V3"/><path d="M7.5 15h9"/>',
+  back:'<path d="M15 18l-6-6 6-6"/>',
+  lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  x:'<path d="M6 6l12 12M18 6L6 18"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  play:'<path d="M8 5v14l11-7z" fill="currentColor"/>',
+  trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+  edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',
+  up:'<path d="M6 15l6-6 6 6"/>',
+  down:'<path d="M6 9l6 6 6-6"/>',
+  upload:'<path d="M12 16V4M7 9l5-5 5 5M5 20h14"/>',
+  copy:'<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>',
+  chev:'<path d="M9 6l6 6-6 6"/>',
+  user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  ext:'<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
+  video:'<rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/>'
+};
+function icon(n,sz){
+  sz=sz||20;
+  return h('span',{class:'ic','aria-hidden':'true',html:'<svg viewBox="0 0 24 24" width="'+sz+'" height="'+sz+'" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+ICONS[n]+'</svg>'});
+}
+/* element showing formula text; dir=auto lets Arabic questions run right to left */
+function fx(text,cls,tag){
+  var el=document.createElement(tag||'span');
+  if(cls)el.className=cls;
+  el.setAttribute('dir','auto');
+  el.innerHTML=fmt(text);
+  return el;
+}
+
+/* ===== Toasts and dialogs (alert/confirm/prompt are blocked in the viewer) ===== */
+var toastT=0;
+function toast(msg){
+  var layer=$('#layer'),t=$('.toast',layer);
+  if(!t){t=h('div',{class:'toast',role:'status'});layer.append(t);}
+  t.replaceChildren(h('div',null,msg));
+  clearTimeout(toastT);
+  toastT=setTimeout(function(){t.remove();},4200);
+}
+function openModal(title,body,actions,opts){
+  opts=opts||{};
+  var layer=$('#layer');
+  var back=h('div',{class:'modal',role:'dialog','aria-modal':'true','aria-label':title});
+  var sheet=h('div',{class:'sheet'},h('h2',null,title),body,actions&&actions.length?h('div',{class:'actions'},actions):null);
+  back.append(sheet);
+  var prev=document.activeElement,closed=false;
+  function onKey(e){if(e.key==='Escape'&&!opts.noEsc)close();}
+  function close(){
+    if(closed)return;closed=true;
+    back.remove();document.removeEventListener('keydown',onKey);
+    if(opts.onClose)opts.onClose();
+    /* Focus goes back to the opener one tick later. Done at once, the Enter key that submitted the dialog
+       would also press the opener button again and open a second dialog. */
+    if(prev&&prev.focus){setTimeout(function(){if(document.contains(prev)&&!document.querySelector('#layer .modal')){try{prev.focus({preventScroll:true});}catch(e){}}},0);}
+  }
+  document.addEventListener('keydown',onKey);
+  if(!opts.noBackdrop)back.addEventListener('mousedown',function(e){if(e.target===back)close();});
+  layer.append(back);
+  var first=sheet.querySelector('input:not([type=radio]):not([type=file]),textarea,select');
+  if(first)first.focus();
+  return {close:close,el:sheet};
+}
+function confirmBox(msg,label,danger){
+  return new Promise(function(res){
+    var m;
+    var yes=h('button',{class:'btn'+(danger?' danger':''),onclick:function(){res(true);m.close();}},label||'Confirm');
+    var no=h('button',{class:'btn sec',onclick:function(){m.close();}},'Cancel');
+    m=openModal('Please confirm',h('p',{class:'pre'},msg),[no,yes],{onClose:function(){res(false);}});
+  });
+}
+function askText(title,label,value,okLabel){
+  return new Promise(function(res){
+    var m,inp=h('input',{type:'text',id:'ask-input',value:value||'',autocomplete:'off'});
+    function ok(){var v=inp.value.trim();if(!v){inp.focus();return;}res(v);m.close();}
+    inp.addEventListener('keydown',function(e){if(e.key==='Enter')ok();});
+    var body=h('div',{class:'field'},h('label',{class:'lbl','for':'ask-input'},label),inp);
+    m=openModal(title,body,[h('button',{class:'btn sec',onclick:function(){m.close();}},'Cancel'),h('button',{class:'btn',onclick:ok},okLabel||'Save')],{onClose:function(){res(null);}});
+    inp.select();
+  });
+}
+function showCopyBox(text){
+  var ta=h('textarea',{id:'copybox',readonly:true,rows:Math.min(10,text.split('\n').length+1)});
+  ta.value=text;
+  var m=openModal('Copy this text',h('div',null,h('p',{class:'hint'},'Select all, then copy.'),ta),[h('button',{class:'btn',onclick:function(){m.close();}},'Done')]);
+  ta.focus();ta.select();
+}
+function copyText(text,what){
+  try{
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(function(){toast((what||'Text')+' copied');},function(){showCopyBox(text);});
+      return;
+    }
+  }catch(e){}
+  showCopyBox(text);
+}
+
+/* ===== Session data. Everything is stored in Firestore. L is a live copy of what the signed-in person may see:
+   a student sees only themselves; the teacher sees every student, request, access code and progress record. ===== */
+var storageOk=true;
+function plainObj(x){return x&&typeof x==='object'&&!Array.isArray(x);}
+var L={current:null,students:[],progress:{},access:{},requests:{},codes:[]};
+function saveLocal(){}
+function clearStudentData(id){delete L.progress[id];delete L.access[id];delete L.requests[id];}
+function currentStudent(){
+  if(!L.current)return null;
+  return L.students.filter(function(s){return s.id===L.current;})[0]||null;
+}
+function studentById(id){return L.students.filter(function(s){return s.id===id;})[0]||null;}
+function progFor(sid,lid){return (L.progress[sid]&&L.progress[sid][lid])||{};}
+/* One progress document per student and lesson; each answer is merged in, so it can never wipe earlier answers. */
+function setRec(sid,lid,qid,rec){
+  if(!plainObj(L.progress[sid]))L.progress[sid]={};
+  if(!plainObj(L.progress[sid][lid]))L.progress[sid][lid]={};
+  L.progress[sid][lid][qid]=rec;
+  var patch={};patch[qid]=JSON.parse(JSON.stringify(rec));
+  dbMerge('users/'+sid+'/progress/'+lid,patch).catch(function(e){console.error(e);toast(errText(e));});
+}
+function hasPaid(sid){return !!(L.access[sid]&&L.access[sid].paid);}
+/* Teacher approves a student. */
+function grantPaid(sid,via){
+  L.access[sid]={paid:true,via:via||'teacher',at:Date.now()};delete L.requests[sid];
+  return dbSet('access/'+sid,L.access[sid]).then(function(){return dbDelete('requests/'+sid).catch(function(){});});
+}
+function revokePaid(sid){delete L.access[sid];return dbDelete('access/'+sid);}
+function sendRequest(sid){L.requests[sid]={at:Date.now()};return dbSet('requests/'+sid,{at:Date.now()});}
+/* Student redeems a code: one batch marks the code used and creates the access record; the server rules check both. */
+function redeemCode(raw){
+  var code=normCode(raw),uid=L.current,db=needDb();
+  var cref=db.doc('codes/'+code);
+  return cref.get().then(function(snap){
+    if(!snap.exists)throw {code:'bad-code'};
+    if(snap.data().usedBy)throw {code:'used-code'};
+    var b=db.batch();
+    b.update(cref,{usedBy:uid,usedAt:Date.now()});
+    b.set(db.doc('access/'+uid),{paid:true,via:'code',code:code,at:Date.now()});
+    return b.commit();
+  });
+}
+
+/* ===== App state ===== */
+var DEFAULT_SETTINGS={tagline:'Chemistry practice questions',payment:'',plan:''};
+var S={
+  db:null,auth:null,user:null,authState:'loading',assets:null,isEditor:false,userChecked:false,usersRaw:{},progReady:{},qsRaw:{},qUnsubs:{},progSubs:{},
+  dbState:'loading',dbError:'',slow:false,timer:0,unsubs:[],
+  chaptersRaw:[],lessonsRaw:[],got:{chapters:false,lessons:false},confirmed:{chapters:false,lessons:false},
+  chapters:[],lessons:[],chNo:{},lNo:{},lById:{},orphans:[],
+  settings:Object.assign({},DEFAULT_SETTINGS)
+};
+var UI={authMode:'login',tab:'lessons',drafts:{},q:{key:null,picked:null,text:'',video:false,err:''},mp:null,lessonIdx:{},mapOpen:false,mapFocus:false,unlockFor:null,lastKey:null,focusFb:false,sentRequest:{}};
+
+/* ===== Shared database ===== */
+function cmpOrder(a,b){
+  var d=(Number(a.order)||0)-(Number(b.order)||0);
+  if(d)return d;
+  return String(a.title||'').localeCompare(String(b.title||''));
+}
+function rebuild(){
+  var chs=S.chaptersRaw.slice().sort(cmpOrder);
+  var chIndex={};chs.forEach(function(c,i){chIndex[c.id]=i;});
+  var ls=S.lessonsRaw.map(function(l){return Object.assign({},l,{questions:Array.isArray(S.qsRaw[l.id])?S.qsRaw[l.id]:[]});});
+  ls.sort(function(a,b){
+    var ca=chIndex[a.chapterId],cb=chIndex[b.chapterId];
+    ca=ca===undefined?1e9:ca;cb=cb===undefined?1e9:cb;
+    if(ca!==cb)return ca-cb;
+    return cmpOrder(a,b);
+  });
+  S.chapters=chs;S.lessons=ls;
+  S.chNo={};chs.forEach(function(c,i){S.chNo[c.id]=i+1;});
+  S.lNo={};S.lById={};S.orphans=[];
+  var cnt={};
+  ls.forEach(function(l){
+    S.lById[l.id]=l;
+    if(chIndex[l.chapterId]===undefined){S.orphans.push(l);return;}
+    cnt[l.chapterId]=(cnt[l.chapterId]||0)+1;
+    S.lNo[l.id]=S.chNo[l.chapterId]+'.'+cnt[l.chapterId];
+  });
+}
+function lessonsIn(chId){return S.lessons.filter(function(l){return l.chapterId===chId;});}
+function lessonByEid(e){
+  for(var i=0;i<S.lessons.length;i++){if(eid(S.lessons[i].id)===e)return S.lessons[i];}
+  return null;
+}
+/* ===== Sign-in and live data ===== */
+function fallbackName(u){return (u&&(u.displayName||(u.email||'').split('@')[0]))||'Student';}
+function startData(){
+  var cfg=window.CHEMTRACK_CONFIG;
+  if(cfg&&cfg.apiKey&&!/PASTE|YOUR_/i.test(String(cfg.apiKey))&&!window.firebase){
+    S.dbState='error';S.dbError='sdk';S.authState='out';S.userChecked=true;scheduleRender();return;
+  }
+  if(!window.firebase||!cfg||!cfg.apiKey||/PASTE|YOUR_/i.test(String(cfg.apiKey))){
+    S.dbState='unconfigured';S.authState='out';S.userChecked=true;scheduleRender();return;
+  }
+  try{
+    if(!firebase.apps.length)firebase.initializeApp(cfg);
+    S.db=firebase.firestore();S.auth=firebase.auth();
+  }catch(e){console.error(e);S.dbState='error';S.dbError='init';S.authState='out';scheduleRender();return;}
+  S.db.doc('settings/app').onSnapshot(function(snap){
+    S.settings=Object.assign({},DEFAULT_SETTINGS,snap.exists?snap.data():{});scheduleRender();
+  },function(){});
+  S.auth.onAuthStateChanged(onUser);
+}
+function stopUserSubs(){
+  S.unsubs.forEach(function(f){try{f();}catch(e){}});S.unsubs=[];
+  Object.keys(S.qUnsubs).forEach(function(k){try{S.qUnsubs[k]();}catch(e){}});S.qUnsubs={};
+  Object.keys(S.progSubs).forEach(function(k){try{S.progSubs[k]();}catch(e){}});S.progSubs={};
+  clearTimeout(S.timer);
+}
+function resetSession(){
+  L.current=null;L.students=[];L.progress={};L.access={};L.requests={};L.codes=[];
+  S.usersRaw={};S.progReady={};S.qsRaw={};S.chaptersRaw=[];S.lessonsRaw=[];S.isEditor=false;
+  S.got={chapters:false,lessons:false};S.confirmed={chapters:false,lessons:false};
+  UI.q={key:null,picked:null,text:'',video:false,err:''};UI.mp=null;UI.lessonIdx={};UI.mapOpen=false;
+  rebuild();
+}
+function onUser(user){
+  stopUserSubs();resetSession();
+  S.user=user||null;S.dbError='';S.slow=false;
+  if(!user){S.authState='out';S.userChecked=true;S.dbState='loading';scheduleRender();return;}
+  S.authState='in';S.userChecked=false;S.dbState='loading';
+  L.current=user.uid;
+  S.usersRaw[user.uid]={id:user.uid,name:fallbackName(user),email:user.email||''};
+  rebuildStudents();
+  subscribeAll();
+  S.db.doc('admins/'+user.uid).get().then(function(s){return !!s.exists;}).catch(function(){return false;}).then(function(v){
+    if(!S.user||S.user.uid!==user.uid)return;
+    S.isEditor=v;S.userChecked=true;
+    if(v)subscribeAdmin();
+    syncQs();scheduleRender();
+  });
+  scheduleRender();
+}
+function rebuildStudents(){
+  var ids=Object.keys(S.usersRaw);
+  L.students=ids.map(function(id){return S.usersRaw[id];}).sort(function(a,b){return String(a.name).localeCompare(String(b.name));});
+}
+function subErr(e){S.dbState='error';S.dbError=(e&&e.code)||'unknown';clearTimeout(S.timer);scheduleRender();}
+function subscribeAll(){
+  var db=S.db,uid=S.user.uid;
+  function track(key,snap){
+    S.got[key]=true;
+    if(!(snap.metadata&&snap.metadata.fromCache))S.confirmed[key]=true;
+    if(S.got.chapters&&S.got.lessons&&S.dbState!=='error')S.dbState='ready';
+    if(S.confirmed.chapters&&S.confirmed.lessons){S.slow=false;clearTimeout(S.timer);}
+  }
+  S.timer=setTimeout(function(){if(!(S.confirmed.chapters&&S.confirmed.lessons)){S.slow=true;scheduleRender();}},10000);
+  S.unsubs.push(db.collection('chapters').onSnapshot(function(snap){
+    S.chaptersRaw=snap.docs.map(function(d){return Object.assign({id:d.id},d.data());});
+    track('chapters',snap);rebuild();scheduleRender();
+  },subErr));
+  S.unsubs.push(db.collection('lessons').onSnapshot(function(snap){
+    S.lessonsRaw=snap.docs.map(function(d){return Object.assign({id:d.id},d.data());});
+    track('lessons',snap);rebuild();syncQs();scheduleRender();
+  },subErr));
+  S.unsubs.push(db.doc('users/'+uid).onSnapshot(function(snap){
+    if(snap.exists){var d=snap.data();S.usersRaw[uid]=Object.assign({},S.usersRaw[uid],{id:uid,name:d.name||S.usersRaw[uid].name,email:d.email||S.usersRaw[uid].email});rebuildStudents();scheduleRender();}
+  },function(){}));
+  S.unsubs.push(db.doc('access/'+uid).onSnapshot(function(snap){
+    if(snap.exists)L.access[uid]=snap.data();else delete L.access[uid];
+    syncQs();scheduleRender();
+  },function(){}));
+  S.unsubs.push(db.doc('requests/'+uid).onSnapshot(function(snap){
+    if(snap.exists)L.requests[uid]=snap.data();else delete L.requests[uid];scheduleRender();
+  },function(){}));
+  watchProgress(uid);
+}
+function watchProgress(uid){
+  if(S.progSubs[uid])return;
+  S.progSubs[uid]=S.db.collection('users/'+uid+'/progress').onSnapshot(function(snap){
+    var m={};snap.docs.forEach(function(d){m[d.id]=d.data();});
+    L.progress[uid]=m;S.progReady[uid]=true;scheduleRender();
+  },function(){S.progReady[uid]=true;scheduleRender();});
+}
+/* The teacher also sees every student, request, code and progress record. */
+function subscribeAdmin(){
+  var db=S.db;
+  S.unsubs.push(db.collection('users').onSnapshot(function(snap){
+    snap.docs.forEach(function(d){var x=d.data();S.usersRaw[d.id]={id:d.id,name:x.name||(x.email||'').split('@')[0]||'Student',email:x.email||'',createdAt:x.createdAt};watchProgress(d.id);});
+    rebuildStudents();scheduleRender();
+  },subErr));
+  S.unsubs.push(db.collection('access').onSnapshot(function(snap){
+    var m={};snap.docs.forEach(function(d){m[d.id]=d.data();});L.access=m;syncQs();scheduleRender();
+  },subErr));
+  S.unsubs.push(db.collection('requests').onSnapshot(function(snap){
+    var m={};snap.docs.forEach(function(d){m[d.id]=d.data();});L.requests=m;scheduleRender();
+  },subErr));
+  S.unsubs.push(db.collection('codes').onSnapshot(function(snap){
+    L.codes=snap.docs.map(function(d){return Object.assign({code:d.id},d.data());}).sort(function(a,b){return (b.createdAt||0)-(a.createdAt||0);});scheduleRender();
+  },subErr));
+}
+/* Questions live in their own documents. Each is fetched only when this person may read it
+   (free lesson, paid access, or teacher); the server enforces the same rule. */
+function syncQs(){
+  if(!S.db||!S.user)return;
+  var uid=S.user.uid,want={};
+  S.lessonsRaw.forEach(function(l){if(S.isEditor||l.free===true||hasPaid(uid))want[l.id]=1;});
+  Object.keys(S.qUnsubs).forEach(function(id){
+    if(!want[id]){try{S.qUnsubs[id]();}catch(e){}delete S.qUnsubs[id];delete S.qsRaw[id];rebuild();}
+  });
+  Object.keys(want).forEach(function(id){
+    if(S.qUnsubs[id])return;
+    S.qUnsubs[id]=S.db.doc('lessonQs/'+id).onSnapshot(function(snap){
+      S.qsRaw[id]=snap.exists&&Array.isArray(snap.data().questions)?snap.data().questions:[];
+      rebuild();scheduleRender();
+    },function(){delete S.qUnsubs[id];});
+  });
+}
+function signUp(name,email,password){
+  var cred;
+  return S.auth.createUserWithEmailAndPassword(email,password).then(function(c){
+    cred=c;
+    S.usersRaw[c.user.uid]={id:c.user.uid,name:name,email:email};rebuildStudents();
+    return S.db.doc('users/'+c.user.uid).set({name:name,email:email,createdAt:Date.now()});
+  }).then(function(){scheduleRender();return cred;});
+}
+function logIn(email,password){return S.auth.signInWithEmailAndPassword(email,password);}
+function logOut(){return S.auth.signOut();}
+function resetPassword(email){return S.auth.sendPasswordResetEmail(email);}
+function authErrText(e){
+  var c=e&&e.code;
+  if(c==='auth/invalid-email')return 'That email address does not look right.';
+  if(c==='auth/email-already-in-use')return 'There is already an account with this email. Log in instead.';
+  if(c==='auth/weak-password')return 'Choose a password with at least 6 characters.';
+  if(c==='auth/user-not-found'||c==='auth/wrong-password'||c==='auth/invalid-credential'||c==='auth/invalid-login-credentials')return 'Email or password is not right.';
+  if(c==='auth/too-many-requests')return 'Too many tries. Wait a few minutes and try again.';
+  if(c==='auth/network-request-failed')return 'No internet connection. Check it and try again.';
+  return 'Something went wrong ('+(c||'unknown')+'). Try again.';
+}
+
+/* One write at a time per document, with one retry on a transient failure. */
+var wq={};
+function serial(path,fn){
+  var prev=wq[path]||Promise.resolve();
+  var next=prev.catch(function(){}).then(fn);
+  wq[path]=next;
+  next.catch(function(){}).then(function(){if(wq[path]===next)delete wq[path];});
+  return next;
+}
+function withRetry(fn){
+  return fn().catch(function(e){
+    if(e&&e.code==='unavailable'){return new Promise(function(r){setTimeout(r,400+Math.random()*600);}).then(fn);}
+    throw e;
+  });
+}
+function needDb(){if(!S.db)throw {code:'unavailable',message:'no database'};return S.db;}
+function dbSet(path,data){return serial(path,function(){return withRetry(function(){return needDb().doc(path).set(data);});});}
+function dbUpdate(path,patch){return serial(path,function(){return withRetry(function(){return needDb().doc(path).update(patch);});});}
+function dbMerge(path,data){return serial(path,function(){return withRetry(function(){return needDb().doc(path).set(data,{merge:true});});});}
+function dbDelete(path){return serial(path,function(){return withRetry(function(){return needDb().doc(path).delete();});});}
+function errText(e){
+  var c=e&&e.code,m=e&&e.message;
+  if(m==='lesson-full')return 'This lesson is full. Move some questions into a new lesson.';
+  if(m==='lesson-missing')return 'That lesson no longer exists.';
+  if(c==='invalid_argument'||c==='permission-denied')return 'This change was refused. Only the teacher account can change lessons.';
+  if(c==='quota_exceeded')return 'The database is full. Delete something you no longer need and try again.';
+  if(c==='resource_exhausted'||c==='resource-exhausted')return 'Too many changes at once. Wait a few seconds and try again.';
+  if(c==='revoked')return 'Your access changed. Reload the page.';
+  return 'Could not save'+(c?' ('+c+')':'')+'. Check your connection and try again.';
+}
+/* Runs a write, shows an error toast on failure. Resolves true or false. */
+function guard(fn,okMsg){
+  return Promise.resolve().then(fn).then(function(){if(okMsg)toast(okMsg);return true;},function(e){console.error(e);toast(errText(e));return false;});
+}
+function maxOrder(list){return list.reduce(function(m,x){return Math.max(m,Number(x.order)||0);},0);}
+function addChapter(title){return dbSet('chapters/'+newId('c'),{title:title,order:maxOrder(S.chapters)+1});}
+function renameDoc(coll,id,title){return dbUpdate(coll+'/'+id,{title:title});}
+function renumber(coll,list){
+  var p=Promise.resolve();
+  list.forEach(function(x,i){if(Number(x.order)!==i+1)p=p.then(function(){return dbUpdate(coll+'/'+x.id,{order:i+1});});});
+  return p;
+}
+function moveItem(coll,list,id,dir){
+  var arr=list.slice(),i=-1;
+  arr.forEach(function(x,n){if(x.id===id)i=n;});
+  var j=i+dir;
+  if(i<0||j<0||j>=arr.length)return Promise.resolve();
+  var t=arr[i];arr[i]=arr[j];arr[j]=t;
+  return renumber(coll,arr);
+}
+function moveChapter(id,dir){return moveItem('chapters',S.chapters,id,dir);}
+function moveLesson(id,dir){var l=S.lById[id];return l?moveItem('lessons',lessonsIn(l.chapterId),id,dir):Promise.resolve();}
+function addLesson(chapterId,title){
+  var first=S.lessons.length===0;
+  var id=newId('l');
+  return dbSet('lessons/'+id,{chapterId:chapterId,title:title,order:maxOrder(lessonsIn(chapterId))+1,free:first,qCount:0}).then(function(){return dbSet('lessonQs/'+id,{questions:[]});});
+}
+function setLessonFree(id,free){return dbUpdate('lessons/'+id,{free:!!free});}
+function assetIdsOf(questions){
+  var out=[];
+  (questions||[]).forEach(function(q){if(q&&q.video&&q.video.assetId)out.push(q.video.assetId);});
+  return out;
+}
+function dropAssets(ids){
+  if(!S.assets||!ids.length)return Promise.resolve();
+  return Promise.all(ids.map(function(id){return Promise.resolve().then(function(){return S.assets.delete(id);}).catch(function(){});}));
+}
+function deleteLesson(id){
+  var l=S.lById[id];
+  return dbDelete('lessons/'+id).then(function(){return dbDelete('lessonQs/'+id);}).then(function(){return l?dropAssets(assetIdsOf(l.questions)):null;});
+}
+function deleteChapter(id){
+  var ls=lessonsIn(id),p=Promise.resolve();
+  ls.forEach(function(l){p=p.then(function(){return deleteLesson(l.id);});});
+  return p.then(function(){return dbDelete('chapters/'+id);});
+}
+/* Reads the latest copy of the lesson, applies fn to its question list, saves only the questions field. */
+function mutateQuestions(lessonId,fn){
+  var path='lessonQs/'+lessonId;
+  return serial(path,function(){
+    return withRetry(function(){
+      var ref=needDb().doc(path);
+      return ref.get().then(function(snap){
+        if(!S.lById[lessonId])throw new Error('lesson-missing');
+        var cur=snap.exists?JSON.parse(JSON.stringify(snap.data())):{};
+        var list=Array.isArray(cur.questions)?cur.questions:[];
+        var next=fn(list.slice());
+        if(JSON.stringify(next).length>240000)throw new Error('lesson-full');
+        return ref.set({questions:next}).then(function(){
+          return needDb().doc('lessons/'+lessonId).update({qCount:next.length});
+        }).then(function(){return next;});
+      });
+    });
+  });
+}
+function addQuestions(lessonId,qs){
+  var added=0,skipped=0;
+  return mutateQuestions(lessonId,function(list){
+    added=0;skipped=0;
+    var seen={},ids={};
+    list.forEach(function(q){seen[normText(q.text)]=1;ids[q.id]=1;});
+    var out=list.slice();
+    qs.forEach(function(q){
+      var k=normText(q.text);
+      if(seen[k]){skipped++;return;}
+      seen[k]=1;
+      var id;do{id=newId('q');}while(ids[id]);
+      ids[id]=1;out.push(Object.assign({id:id},q));added++;
+    });
+    return out;
+  }).then(function(){return {added:added,skipped:skipped};});
+}
+function upsertQuestion(lessonId,q){
+  return mutateQuestions(lessonId,function(list){
+    var i=-1;list.forEach(function(x,n){if(x.id===q.id)i=n;});
+    if(i>=0)list[i]=q;else list.push(q);
+    return list;
+  });
+}
+function removeQuestion(lessonId,qid){return mutateQuestions(lessonId,function(list){return list.filter(function(x){return x.id!==qid;});});}
+function shiftQuestion(lessonId,qid,dir){
+  return mutateQuestions(lessonId,function(list){
+    var i=-1;list.forEach(function(x,n){if(x.id===qid)i=n;});
+    var j=i+dir;
+    if(i<0||j<0||j>=list.length)return list;
+    var t=list[i];list[i]=list[j];list[j]=t;
+    return list;
+  });
+}
+function saveSettings(obj){return dbSet('settings/app',obj);}
+
+/* ===== Student helpers ===== */
+function isUnlocked(lesson){
+  var st=currentStudent();
+  return lesson.free===true||!!(st&&hasPaid(st.id));
+}
+function startIdx(lesson,prog){
+  var qs=lesson.questions;
+  for(var i=0;i<qs.length;i++){if(recStatus(prog[qs[i].id])==='todo')return i;}
+  return qs.length;
+}
+function totals(st){
+  var t={done:0,total:0,right:0,missed:0};
+  S.lessons.forEach(function(l){
+    if(S.lNo[l.id]===undefined||!isUnlocked(l))return;
+    var s=lessonStats(l,progFor(st.id,l.id));
+    t.total+=s.total;t.done+=s.done;t.right+=s.right;t.missed+=s.missed;
+  });
+  return t;
+}
+function missedList(st){
+  var out=[];
+  S.lessons.forEach(function(l){
+    if(S.lNo[l.id]===undefined||!isUnlocked(l))return;
+    var p=progFor(st.id,l.id);
+    l.questions.forEach(function(q){if(recStatus(p[q.id])==='missed')out.push({lessonId:l.id,qid:q.id});});
+  });
+  return out;
+}
+function nextTodo(st){
+  for(var i=0;i<S.lessons.length;i++){
+    var l=S.lessons[i];
+    if(S.lNo[l.id]===undefined||!isUnlocked(l)||!l.questions.length)continue;
+    var idx=startIdx(l,progFor(st.id,l.id));
+    if(idx<l.questions.length)return {lesson:l,idx:idx};
+  }
+  return null;
+}
+
+/* ===== Router and rendering ===== */
+function parseRoute(){
+  var raw=(location.hash||'').replace(/^#/,'');
+  var st=currentStudent();
+  if(raw==='teacher')return {name:'teacher',key:'teacher'};
+  if(raw.indexOf('teacher-')===0){
+    var tl=lessonByEid(raw.slice(8));
+    return {name:'tlesson',lessonId:tl?tl.id:null,key:'tlesson-'+raw.slice(8),eid:raw.slice(8)};
+  }
+  if(!st)return {name:'welcome',key:'welcome'};
+  if(raw.indexOf('lesson-')===0){
+    var l=lessonByEid(raw.slice(7));
+    if(l&&!isUnlocked(l)){UI.unlockFor=l.id;return {name:'unlock',key:'unlock'};}
+    return {name:'lesson',lessonId:l?l.id:null,key:'lesson-'+raw.slice(7),eid:raw.slice(7)};
+  }
+  if(raw==='practice')return {name:'practice',key:'practice'};
+  if(raw==='unlock')return {name:'unlock',key:'unlock'};
+  return {name:'home',key:'home'};
+}
+function go(hash){
+  var cur=(location.hash||'').replace(/^#/,'');
+  if(cur===hash)scheduleRender();else location.hash=hash;
+}
+var rafId=0;
+function scheduleRender(){
+  if(rafId)return;
+  rafId=requestAnimationFrame(function(){rafId=0;render();});
+}
+function brandEl(){return h('div',{class:'brand'},icon('flask',24),h('span',null,'ChemTrack'));}
+function backBtn(to,label){
+  return h('button',{class:'btn sec sm',onclick:function(){go(to);},'aria-label':label||'Back'},icon('back',18),label||'Back');
+}
+function teacherBtn(){
+  if(!S.isEditor)return null;
+  return h('button',{class:'btn sec sm','aria-label':'Teacher panel',onclick:function(){go('teacher');}},'Teacher');
+}
+function dbNotice(){
+  if(S.dbState==='unconfigured')return h('div',{class:'note warn'},'This app is not connected to its database yet. The teacher needs to finish the setup.');
+  if(S.dbState==='error'&&S.dbError==='sdk')return h('div',{class:'note bad'},'ChemTrack could not load its Google services on this connection. Try mobile data or another Wi-Fi, turn off any VPN or ad blocker, then reload the page.');
+  if(S.dbState==='error')return h('div',{class:'note bad'},'Lessons could not be loaded ('+S.dbError+'). Reload the page to try again.');
+  if(S.slow)return h('div',{class:'note warn'},'Still connecting. The lessons shown may be out of date.');
+  return null;
+}
+function storageNotice(){
+  if(storageOk)return null;
+  return h('div',{class:'note warn'},'This browser is blocking storage, so profiles and progress will be lost when you close the page.');
+}
+function loadingEl(){return h('div',{class:'empty'},'Loading lessons…');}
+var WIDE_VIEWS={home:1,lesson:1,teacher:1,tlesson:1};
+function render(){
+  var r=parseRoute();
+  var bar=$('#bar'),main=$('#main'),foot=$('#foot');
+  $('#shell').setAttribute('data-w',WIDE_VIEWS[r.name]?'wide':'narrow');
+  var ae=document.activeElement,aid=ae&&ae.id?ae.id:null,sel=null;
+  if(ae&&typeof ae.selectionStart==='number'){try{sel=[ae.selectionStart,ae.selectionEnd];}catch(e){}}
+  var keep=UI.lastKey===r.key?window.scrollY:0;
+  bar.replaceChildren();main.replaceChildren();foot.textContent='';
+  var needsProg=r.name==='home'||r.name==='lesson'||r.name==='practice'||r.name==='unlock';
+  try{
+    if(needsProg&&S.authState==='in'&&!S.progReady[L.current]){bar.append(brandEl());main.append(loadingEl());}
+    else if(r.name==='welcome')viewWelcome(bar,main);
+    else if(r.name==='home')viewHome(bar,main);
+    else if(r.name==='lesson')viewLesson(bar,main,r);
+    else if(r.name==='practice')viewPractice(bar,main);
+    else if(r.name==='unlock')viewUnlock(bar,main);
+    else if(r.name==='teacher')viewTeacher(bar,main);
+    else if(r.name==='tlesson')viewTeacherLesson(bar,main,r);
+  }catch(e){
+    console.error(e);
+    main.replaceChildren(h('div',{class:'note bad'},'Something went wrong showing this screen. Reload the page.'));
+  }
+  if(r.name!=='teacher'&&r.name!=='tlesson'&&S.authState==='in')foot.textContent='Your progress is saved to your account, so it follows you to any phone or computer.';
+  UI.lastKey=r.key;
+  window.scrollTo(0,keep);
+  if(aid){
+    var el=document.getElementById(aid);
+    if(el&&el!==document.activeElement){try{el.focus({preventScroll:true});if(sel&&el.setSelectionRange)el.setSelectionRange(sel[0],sel[1]);}catch(e){}}
+  }
+  if(UI.focusFb){
+    UI.focusFb=false;var fb=$('.fb');if(fb)fb.scrollIntoView({block:'nearest'});
+    /* keyboard users can press Enter to go on */
+    var nb=$('#next-btn');if(nb){try{nb.focus({preventScroll:true});}catch(e){}}
+  }
+}
+
+
+/* ===== Student: account (email and password) ===== */
+function initials(name){
+  var p=oneLine(name).split(' ');
+  return ((p[0]?p[0].charAt(0):'?')+(p[1]?p[1].charAt(0):'')).toUpperCase();
+}
+function signOutNow(){
+  UI.mp=null;UI.lessonIdx={};UI.mapOpen=false;
+  logOut().then(function(){go('');},function(){go('');});
+}
+function openAccount(){
+  var st=currentStudent();if(!st)return;
+  var m;
+  m=openModal('Signed in',h('div',null,h('p',null,'You are signed in as ',h('b',{dir:'auto'},st.name),'.'),h('p',{class:'muted'},st.email||'')),[
+    h('button',{class:'btn sec',onclick:function(){m.close();}},'Close'),
+    h('button',{class:'btn',onclick:function(){m.close();signOutNow();}},'Sign out')]);
+}
+function viewWelcome(bar,main){
+  bar.append(brandEl(),h('div',{class:'sp'}),teacherBtn());
+  var tag=h('div',{class:'stack'},h('h1',{class:'hero',dir:'auto'},S.settings.tagline||DEFAULT_SETTINGS.tagline));
+  if(S.dbState==='unconfigured'){
+    main.append(h('div',{class:'stack'},tag,h('div',{class:'note warn'},'This app is not connected to its database yet. The teacher needs to finish the setup (add the Firebase settings).')));
+    return;
+  }
+  if(S.authState==='loading'){main.append(h('div',{class:'stack'},tag,loadingEl()));return;}
+  var mode=UI.authMode==='signup'?'signup':UI.authMode==='reset'?'reset':'login';
+  var name=h('input',{type:'text',id:'au-name',autocomplete:'name',maxlength:'40'});
+  var email=h('input',{type:'email',id:'au-email',autocomplete:'email',inputmode:'email',autocapitalize:'none',spellcheck:'false'});
+  var pw=h('input',{type:'password',id:'au-pw',autocomplete:mode==='signup'?'new-password':'current-password'});
+  var err=h('p',{class:'err',role:'alert'});err.hidden=true;
+  var info=h('p',{class:'note'});info.hidden=true;
+  var go1=h('button',{class:'btn block',type:'submit',id:'au-go'},mode==='signup'?'Create account':mode==='reset'?'Send reset link':'Log in');
+  function fail(t){err.textContent=t;err.hidden=false;info.hidden=true;}
+  function busy(on){go1.disabled=on;}
+  function submit(ev){
+    if(ev)ev.preventDefault();
+    err.hidden=true;info.hidden=true;
+    var em=email.value.trim();
+    if(!/^\S+@\S+\.\S+$/.test(em))return fail('Type your email address.');
+    if(mode==='reset'){
+      busy(true);
+      resetPassword(em).then(function(){busy(false);info.textContent='If this email has an account, a reset link is on its way. Check your inbox and spam folder.';info.hidden=false;},function(e){busy(false);fail(authErrText(e));});
+      return;
+    }
+    if(!pw.value)return fail('Type your password.');
+    if(mode==='signup'){
+      var n=oneLine(name.value);
+      if(n.length<2)return fail('Type your name (at least 2 letters).');
+      if(pw.value.length<6)return fail('Choose a password with at least 6 characters.');
+      busy(true);
+      signUp(n,em,pw.value).then(function(){busy(false);go('home');},function(e){busy(false);fail(authErrText(e));});
+    }else{
+      busy(true);
+      logIn(em,pw.value).then(function(){busy(false);go('home');},function(e){busy(false);fail(authErrText(e));});
+    }
+  }
+  function setMode(m){UI.authMode=m;scheduleRender();}
+  var form=h('form',{class:'stack',novalidate:'novalidate',onsubmit:submit},
+    mode==='signup'?h('div',{class:'field'},h('label',{class:'lbl','for':'au-name'},'Your name'),name):null,
+    h('div',{class:'field'},h('label',{class:'lbl','for':'au-email'},'Email'),email),
+    mode==='reset'?null:h('div',{class:'field'},h('label',{class:'lbl','for':'au-pw'},mode==='signup'?'Choose a password (6 or more characters)':'Password'),pw),
+    err,info,go1);
+  var links=h('div',{class:'stack'});
+  if(mode==='login'){
+    links.append(h('button',{class:'btn sec block',type:'button',onclick:function(){setMode('signup');}},icon('plus',18),'New here? Create an account'));
+    links.append(h('button',{class:'btn ghost sm',type:'button',onclick:function(){setMode('reset');}},'Forgot my password'));
+  }else{
+    links.append(h('button',{class:'btn sec block',type:'button',onclick:function(){setMode('login');}},'I already have an account'));
+  }
+  main.append(h('div',{class:'stack'},tag,dbNotice(),
+    h('div',{class:'card stack'},h('h2',null,mode==='signup'?'Create your account':mode==='reset'?'Reset your password':'Log in'),form),links));
+}
+
+/* ===== Student: lesson list ===== */
+function openLesson(l){
+  if(!isUnlocked(l)){UI.unlockFor=l.id;go('unlock');return;}
+  delete UI.lessonIdx[l.id];UI.mapOpen=false;
+  go('lesson-'+eid(l.id));
+}
+function openLessonAt(l,idx){UI.lessonIdx[l.id]=idx;UI.mapOpen=false;go('lesson-'+eid(l.id));}
+function barW(x,total){return total?(100*x/total).toFixed(2)+'%':'0%';}
+function lessonRow(l,st){
+  var locked=!isUnlocked(l);
+  var s=lessonStats(l,progFor(st.id,l.id));
+  var meta=h('div',{class:'meta'});
+  if(locked)meta.append(h('span',{class:'chip paid'},icon('lock',12),'Paid'));
+  else if(l.free)meta.append(h('span',{class:'chip free'},'Free'));
+  var text=!s.total?'No questions yet':(locked?s.total+(s.total===1?' question':' questions'):s.done+' of '+s.total+' done'+(s.done?' · '+pct(s.right,s.done)+'% first try':''));
+  meta.append(h('span',null,text));
+  var meter=(!locked&&s.total)?h('div',{class:'meter','aria-hidden':'true'},
+    h('i',{class:'r',style:'width:'+barW(s.right,s.total)}),h('i',{class:'f',style:'width:'+barW(s.fixed,s.total)}),h('i',{class:'m',style:'width:'+barW(s.missed,s.total)})):null;
+  return h('button',{class:'lrow',onclick:function(){openLesson(l);}},
+    h('span',{class:'tile'},S.lNo[l.id]),
+    h('span',{class:'body'},fx(l.title,'t'),meta,meter),
+    icon(locked?'lock':'chev',18));
+}
+function startPractice(){
+  var st=currentStudent();if(!st)return;
+  var list=missedList(st);
+  if(!list.length){toast('No mistakes to practice right now.');return;}
+  UI.mp={queue:list,pos:0,res:{},cleared:0};
+  UI.q={key:null,picked:null,text:'',video:false,err:''};
+  go('practice');
+}
+function viewHome(bar,main){
+  var st=currentStudent();
+  bar.append(brandEl(),h('div',{class:'sp'}),teacherBtn(),
+    h('button',{class:'avatar',onclick:openAccount,'aria-label':'Account',title:st.name},initials(st.name)));
+  /* side: greeting, progress and actions. chapters: the lesson index. One column on phones, two panes from 900 px. */
+  var side=h('div',{class:'side'}),chapters=h('div',{class:'chapters'});
+  side.append(h('div',null,h('h1',{class:'hero'},'Hi, ',h('span',{dir:'auto'},st.name)),h('p',{class:'muted'},S.settings.tagline||DEFAULT_SETTINGS.tagline)));
+  side.append(dbNotice());
+  main.append(h('div',{class:'home'},side,chapters));
+  if(S.dbState==='loading'){chapters.append(loadingEl());return;}
+  if(!S.lessons.length){
+    chapters.append(h('div',{class:'card empty'},S.dbState==='ready'?'No lessons yet. Your teacher is still adding them.':'No lessons to show.'));
+    return;
+  }
+  var t=totals(st);
+  side.append(h('div',{class:'stats'},
+    h('div',{class:'stat'},h('b',null,t.done+'/'+t.total),h('span',null,'Done')),
+    h('div',{class:'stat'},h('b',null,t.done?pct(t.right,t.done)+'%':'–'),h('span',null,'First try')),
+    h('div',{class:'stat'},h('b',null,String(t.missed)),h('span',null,'To practice'))));
+  var nt=nextTodo(st),miss=missedList(st);
+  if(nt){
+    side.append(h('button',{class:'btn block',onclick:function(){openLessonAt(nt.lesson,nt.idx);}},icon('play',18),
+      h('span',null,(t.done?'Continue':'Start')+' · '+S.lNo[nt.lesson.id]+' '),fx(nt.lesson.title)));
+  }else if(t.total){
+    side.append(h('div',{class:'note'},'You have answered every question in your open lessons.'));
+  }
+  if(miss.length)side.append(h('button',{class:'btn sec block',onclick:startPractice},'Practice mistakes ('+miss.length+')'));
+  if(S.lessons.some(function(l){return l.free!==true;})){
+    side.append(hasPaid(st.id)
+      ?h('div',{class:'note'},'Paid lessons are unlocked for you.')
+      :h('div',{class:'card stack'},h('p',null,'Free lessons are open. Paid lessons are locked.'),
+        h('button',{class:'btn soft block',onclick:function(){UI.unlockFor=null;go('unlock');}},icon('lock',18),'Unlock paid lessons')));
+  }
+  S.chapters.forEach(function(ch){
+    var ls=lessonsIn(ch.id);
+    if(!ls.length)return;
+    chapters.append(h('section',{class:'card chap'},
+      h('div',{class:'chap-h'},h('span',{class:'no'},'Chapter '+S.chNo[ch.id]),fx(ch.title,'','h2')),
+      ls.map(function(l){return lessonRow(l,st);})));
+  });
+}
+
+/* ===== Student: paid access ===== */
+function viewUnlock(bar,main){
+  var st=currentStudent();
+  bar.append(backBtn('home','Lessons'),h('h1',null,'Paid lessons'));
+  var target=UI.unlockFor&&S.lById[UI.unlockFor];
+  function done(){if(target&&isUnlocked(target))go('lesson-'+eid(target.id));else go('home');}
+  if(hasPaid(st.id)){
+    main.append(h('div',{class:'stack'},h('div',{class:'note'},'Paid lessons are already unlocked for you.'),h('button',{class:'btn',onclick:done},'Back to lessons')));
+    return;
+  }
+  var stack=h('div',{class:'stack'});
+  if(target)stack.append(h('p',null,'Lesson '+S.lNo[target.id]+' is a paid lesson.'));
+  var how=h('div',{class:'card stack'},h('h2',null,'How to get access'));
+  if(S.settings.plan)how.append(h('p',{class:'pre'},h('b',null,S.settings.plan)));
+  how.append(S.settings.payment?h('p',{class:'pre'},S.settings.payment):h('p',{class:'muted'},'Ask your teacher how to pay.'));
+  how.append(h('p',{class:'hint'},'Payment happens outside this app. After you pay, your teacher approves you or gives you an access code.'));
+  stack.append(how);
+  var sent=!!L.requests[st.id];
+  stack.append(h('div',{class:'card stack'},h('h2',null,'Already paid?'),
+    sent?h('div',{class:'note'},'Request sent. Your teacher can approve it from the Teacher panel.')
+      :h('button',{class:'btn block',onclick:function(){guard(function(){return sendRequest(st.id);},'Request sent');}},'Ask my teacher to approve me')));
+  var code=h('input',{type:'text',id:'code-input',class:'code',autocomplete:'off',autocapitalize:'characters',placeholder:'XXXX-XXXX','aria-label':'Access code'});
+  var err=h('p',{class:'err',role:'alert'});err.hidden=true;
+  function redeem(){
+    var n=normCode(code.value);
+    if(!n){err.textContent='Type your access code.';err.hidden=false;return;}
+    err.hidden=true;
+    redeemCode(n).then(function(){toast('Paid lessons unlocked');done();},function(e){
+      var c=e&&e.code;
+      err.textContent=c==='bad-code'?'That code is not valid. Check it and try again.':c==='used-code'?'That code has already been used.':c==='permission-denied'?'That code could not be used. Check it, or ask your teacher.':'Could not check the code. Check your connection and try again.';
+      err.hidden=false;
+    });
+  }
+  code.addEventListener('keydown',function(e){if(e.key==='Enter')redeem();});
+  stack.append(h('div',{class:'card'},h('h2',null,'Have an access code?'),
+    h('div',{class:'field'},h('label',{class:'lbl','for':'code-input'},'Access code'),code),err,
+    h('button',{class:'btn block',onclick:redeem},'Use code')));
+  main.append(stack);
+}
+
+/* ===== Student: questions ===== */
+function safeVideoUrl(v){
+  if(!v)return null;
+  if(v.assetId&&/^[A-Za-z0-9]{8,64}$/.test(v.assetId))return '/_blob/'+v.assetId;
+  if(v.link&&/^https:\/\//i.test(v.link))return v.link;
+  return null;
+}
+function videoEl(v){
+  var url=safeVideoUrl(v);
+  if(!url)return null;
+  if(v.assetId||/\.(mp4|webm)(\?|#|$)/i.test(url))return h('video',{controls:true,playsinline:true,preload:'metadata',src:url});
+  return h('a',{class:'btn sec block',href:url,target:'_blank',rel:'noopener noreferrer'},icon('ext',18),'Open the video in a new tab');
+}
+/* One question. o: {key,q,num,total,res,onAnswer,onNext,nextLabel,okLabel,badLabel} */
+function qcard(o){
+  var q=o.q;
+  if(UI.q.key!==o.key)UI.q={key:o.key,picked:null,text:'',video:false,err:''};
+  var st=UI.q;
+  var card=h('div',{class:'card'});
+  card.append(h('div',{class:'qhead'},h('span',null,'Question '+o.num+' of '+o.total),h('span',{class:'chip'},q.type==='mcq'?'Multiple choice':'Number')));
+  card.append(fx(q.text,'qtext','p'));
+  var res=o.res;
+  if(!res){
+    var btn=h('button',{class:'btn block',id:'check-btn',disabled:true},'Check answer');
+    if(q.type==='mcq'){
+      var list=h('div',{class:'opts',role:'radiogroup','aria-label':'Choices'});
+      (q.options||[]).forEach(function(opt,i){
+        var radio=h('input',{type:'radio',name:'opt',id:'opt-'+i,value:String(i),checked:st.picked===i});
+        radio.addEventListener('keydown',function(e){if(e.key==='Enter'&&!btn.disabled){e.preventDefault();btn.click();}});
+        radio.addEventListener('change',function(){
+          st.picked=i;
+          Array.prototype.forEach.call(list.children,function(el,j){el.classList.toggle('sel',j===i);});
+          btn.disabled=false;
+        });
+        list.append(h('label',{class:'opt'+(st.picked===i?' sel':''),'for':'opt-'+i},radio,fx(opt,'opt-t')));
+      });
+      card.append(list);
+      btn.disabled=st.picked==null;
+    }else{
+      /* The phone number pad has no minus sign and no e, so a negative answer or a power of ten gets the full keyboard. */
+      var av=Number(q.answer),plain=isFinite(av)&&av>=0&&(av===0||(av>=1e-3&&av<1e6));
+      var inp=h('input',{type:'text',id:'num-input',inputmode:plain?'decimal':'text',enterkeyhint:'done',autocomplete:'off',autocapitalize:'off',autocorrect:'off',spellcheck:'false',placeholder:'Your answer',dir:'ltr',value:st.text,'aria-label':'Your answer'});
+      var err=h('p',{class:'err',role:'alert'});err.hidden=!st.err;err.textContent=st.err||'';
+      inp.addEventListener('input',function(){st.text=inp.value;st.err='';err.hidden=true;btn.disabled=!inp.value.trim();});
+      inp.addEventListener('keydown',function(e){if(e.key==='Enter'&&!btn.disabled)btn.click();});
+      card.append(h('div',{class:'numrow'},inp,q.unit?fx(q.unit,'unit'):null),err);
+      if(isFinite(av)&&av!==0&&(Math.abs(av)<1e-3||Math.abs(av)>=1e6))card.append(h('p',{class:'hint',style:'margin:-6px 0 12px'},'For powers of ten you can type 1.8e-5 or 1.8x10^-5.'));
+      btn.disabled=!st.text.trim();
+    }
+    btn.addEventListener('click',function(){
+      if(q.type==='mcq'){
+        if(st.picked==null)return;
+        o.onAnswer({ok:markMcq(q,st.picked),ans:st.picked});
+      }else{
+        var r=markNum(q,st.text);
+        if(!r.valid){st.err='Type the number only. The unit is already shown.';scheduleRender();return;}
+        o.onAnswer({ok:r.ok,ans:st.text.trim()});
+      }
+    });
+    card.append(btn);
+    return card;
+  }
+  if(q.type==='mcq'){
+    var opts=h('div',{class:'opts'});
+    (q.options||[]).forEach(function(opt,i){
+      var cls='opt dim',mark=null;
+      if(i===Number(q.correct)){cls='opt right';mark=h('span',{class:'mk','aria-label':'Correct answer'},icon('check',20));}
+      else if(i===res.ans){cls='opt wrong';mark=h('span',{class:'mk','aria-label':'Your answer'},icon('x',20));}
+      opts.append(h('div',{class:cls},fx(opt,'opt-t'),mark));
+    });
+    card.append(opts);
+  }else{
+    card.append(h('div',{class:'numrow'},h('span',{class:'code'},String(res.ans)),q.unit?fx(q.unit,'unit'):null));
+  }
+  var fb=h('div',{class:'fb '+(res.ok?'good':'bad'),role:'status'});
+  fb.append(h('h3',null,icon(res.ok?'check':'x',20),res.ok?(o.okLabel||'Correct'):(o.badLabel||'Not quite')));
+  if(!res.ok)fb.append(h('p',null,'Correct answer: ',fx(answerText(q))));
+  if(res.note)fb.append(h('p',{class:'small muted'},res.note));
+  if(q.explain){fb.append(h('div',{class:'lblsm'},'Explanation'),fx(q.explain,'ex','p'));}
+  card.append(fb);
+  if(q.video&&safeVideoUrl(q.video)){
+    var holder=h('div');
+    var label=h('span',null,'');
+    var vb=h('button',{class:'btn soft block'},icon('video',18),label);
+    var paint=function(){
+      holder.replaceChildren();
+      if(st.video){var v=videoEl(q.video);if(v)holder.append(v);}
+      label.textContent=st.video?'Hide video':'Watch the teacher’s video';
+      vb.setAttribute('aria-expanded',st.video?'true':'false');
+    };
+    vb.addEventListener('click',function(){st.video=!st.video;paint();});
+    paint();
+    card.append(h('div',{class:'vbox'},vb,holder));
+  }
+  card.append(h('button',{class:'btn block',id:'next-btn',onclick:o.onNext},o.nextLabel||'Next question'));
+  return card;
+}
+/* Lessons with more than MAP_FOLD questions keep the numbered map behind an "All questions" button on narrow screens,
+   so the question itself is the first thing on a phone. From 900 px it stays in the side panel, with its own scroll. */
+var MAP_FOLD=12;
+function qmap(lesson,prog,cur,many,open){
+  var box=h('div',{id:'qmap',class:'qmap'+(many&&open?' open':''),role:'group','aria-label':'Questions in this lesson'},lesson.questions.map(function(q,i){
+    var s=recStatus(prog[q.id]);
+    var word=s==='right'?'right':s==='missed'?'missed':s==='fixed'?'fixed':'not done';
+    /* ids let render() give the keyboard focus back to the same chip after the screen is redrawn */
+    return h('button',{id:'qc'+(i+1),class:'qchip'+(s==='todo'?'':' '+s)+(i===cur?' cur':''),'aria-label':'Question '+(i+1)+', '+word,'aria-current':i===cur?'true':null,
+      onclick:function(){UI.lessonIdx[lesson.id]=i;UI.mapOpen=false;UI.mapFocus=!!(many&&open);scheduleRender();}},String(i+1));
+  }));
+  if(many){
+    /* once it is on the page, scroll the map (not the page) so the current question number is in view */
+    setTimeout(function(){
+      var m=document.getElementById('qmap'),c=m&&m.querySelector('.cur');
+      if(m&&c&&m.scrollHeight>m.clientHeight)m.scrollTop=Math.max(0,c.offsetTop-(m.clientHeight-c.offsetHeight)/2);
+      /* a chip picked from the open list folds the list away: keep keyboard focus on the button that reopens it */
+      if(UI.mapFocus){
+        UI.mapFocus=false;
+        var b=document.getElementById('map-btn');
+        if(b&&b.offsetParent!==null){try{b.focus({preventScroll:true});}catch(e){}}
+      }
+    },30);
+  }
+  return box;
+}
+function lessonEnd(lesson,stats,prog){
+  var card=h('div',{class:'card stack'});
+  if(stats.todo){
+    card.append(h('h2',null,'Not finished yet'),
+      h('p',{class:'muted'},stats.todo+(stats.todo===1?' question is':' questions are')+' still to do.'),
+      h('button',{class:'btn',onclick:function(){UI.lessonIdx[lesson.id]=startIdx(lesson,prog);scheduleRender();}},'Go to the next unanswered question'));
+  }else{
+    card.append(h('h2',null,'Lesson complete'),h('p',null,stats.right+' of '+stats.total+' right on the first try.'));
+  }
+  if(stats.missed)card.append(h('button',{class:'btn sec',onclick:startPractice},'Practice mistakes'));
+  card.append(h('button',{class:'btn sec',onclick:function(){go('home');}},'Back to lessons'));
+  return card;
+}
+function viewLesson(bar,main,r){
+  var st=currentStudent();
+  bar.append(backBtn('home','Lessons'));
+  var lesson=r.lessonId&&S.lById[r.lessonId];
+  if(!lesson){
+    main.append(S.dbState==='loading'?loadingEl():h('div',{class:'card empty'},'This lesson was not found. It may have been removed.'));
+    return;
+  }
+  bar.append(h('h1',null,S.lNo[lesson.id]+' ',fx(lesson.title)));
+  var N=lesson.questions.length,prog=progFor(st.id,lesson.id),stats=lessonStats(lesson,prog);
+  if(!N){main.append((lesson.qCount>0&&!S.dbError)?loadingEl():h('div',{class:'card empty'},'No questions in this lesson yet.'));return;}
+  var idx=UI.lessonIdx[lesson.id];
+  if(idx==null)idx=startIdx(lesson,prog);
+  idx=Math.max(0,Math.min(N,idx));
+  UI.lessonIdx[lesson.id]=idx;
+  /* side: progress and the question map. lq: the question. Side by side from 900 px. */
+  var many=N>MAP_FOLD,mapOpen=!!UI.mapOpen;
+  var side=h('div',{class:'lside'+(many?' many':'')}),lq=h('div',{class:'lq'}),stack=h('div',{class:'lgrid'},side,lq);
+  var lhead=h('div',{class:'lhead'},h('div',{class:'small muted'},stats.done+' of '+N+' done'+(stats.done?' · '+stats.right+' right on the first try':'')));
+  if(many){
+    lhead.append(h('button',{id:'map-btn',class:'btn sec sm mapbtn',type:'button','aria-expanded':mapOpen?'true':'false','aria-controls':'qmap',
+      onclick:function(){UI.mapOpen=!UI.mapOpen;scheduleRender();}},mapOpen?'Hide list':'All questions'));
+  }
+  side.append(lhead);
+  side.append(qmap(lesson,prog,idx,many,mapOpen));
+  if(idx>=N){lq.append(lessonEnd(lesson,stats,prog));}
+  else{
+    var q=lesson.questions[idx],rec=prog[q.id];
+    lq.append(qcard({
+      key:lesson.id+':'+q.id,q:q,num:idx+1,total:N,
+      res:rec?{ok:!!rec.first,ans:rec.ans,note:rec.first?null:(rec.cleared?'You fixed this one in mistake practice.':'Added to your mistakes. Practice it from the lesson list.')}:null,
+      onAnswer:function(res){
+        setRec(st.id,lesson.id,q.id,{first:res.ok,cleared:res.ok,tries:1,ans:res.ans,at:Date.now()});
+        UI.focusFb=true;scheduleRender();
+      },
+      nextLabel:idx+1<N?'Next question':'Finish',
+      onNext:function(){UI.lessonIdx[lesson.id]=idx+1;scheduleRender();}
+    }));
+  }
+  main.append(stack);
+}
+function viewPractice(bar,main){
+  var st=currentStudent();
+  bar.append(backBtn('home','Lessons'),h('h1',null,'Mistake practice'));
+  var mp=UI.mp;
+  if(!mp){
+    var list=missedList(st);
+    if(!list.length){main.append(h('div',{class:'card empty'},'No mistakes to practice. Nice work.'));return;}
+    mp=UI.mp={queue:list,pos:0,res:{},cleared:0};
+  }
+  var N=mp.queue.length,stack=h('div',{class:'stack'});
+  if(mp.pos>=N){
+    var left=missedList(st).length;
+    stack.append(h('div',{class:'card stack'},h('h2',null,'Practice finished'),
+      h('p',null,'You cleared '+mp.cleared+' of '+N+'.'+(left?' '+left+' still to practice.':' Nothing left to practice.')),
+      left?h('button',{class:'btn',onclick:startPractice},'Practice again'):null,
+      h('button',{class:'btn sec',onclick:function(){go('home');}},'Back to lessons')));
+    main.append(stack);return;
+  }
+  var item=mp.queue[mp.pos],lesson=S.lById[item.lessonId];
+  var q=lesson&&lesson.questions.filter(function(x){return x.id===item.qid;})[0];
+  if(!q){mp.pos++;scheduleRender();return;}
+  var key='mp:'+item.lessonId+':'+item.qid;
+  stack.append(h('div',{class:'small muted'},'From lesson '+S.lNo[lesson.id]+' · '+(N-mp.pos)+' left'));
+  stack.append(qcard({
+    key:key,q:q,num:mp.pos+1,total:N,res:mp.res[key]||null,
+    okLabel:'Correct. Cleared from your mistakes',badLabel:'Still not right',
+    onAnswer:function(res){
+      mp.res[key]=res;
+      var rec=progFor(st.id,lesson.id)[q.id];
+      if(rec){
+        var nr=Object.assign({},rec,{tries:(rec.tries||1)+1});
+        if(res.ok){nr.cleared=true;mp.cleared++;}
+        setRec(st.id,lesson.id,q.id,nr);
+      }
+      UI.focusFb=true;scheduleRender();
+    },
+    nextLabel:mp.pos+1<N?'Next':'Finish',
+    onNext:function(){mp.pos++;scheduleRender();}
+  }));
+  main.append(stack);
+}
+
+/* ===== Teacher panel ===== */
+function fieldEl(label,id,ctrl,hint){
+  return h('div',{class:'field'},h('label',{class:'lbl','for':id},label),ctrl,hint?h('p',{class:'hint'},hint):null);
+}
+/* text input that keeps what you typed while the screen redraws */
+function draftInput(key,attrs,initial){
+  var v=UI.drafts[key]!==undefined?UI.drafts[key]:(initial||'');
+  var inp=h('input',Object.assign({type:'text',autocomplete:'off',value:v},attrs));
+  inp.addEventListener('input',function(){UI.drafts[key]=inp.value;});
+  return inp;
+}
+function when(ts){try{return new Date(ts).toLocaleDateString(undefined,{day:'numeric',month:'short'});}catch(e){return '';}}
+function gateTeacher(main){
+  if(!S.userChecked){main.append(h('div',{class:'empty'},'Checking your access…'));return false;}
+  if(!S.isEditor){
+    main.append(h('div',{class:'card stack'},h('h2',null,'Teacher panel'),
+      h('p',null,S.authState==='in'?'This account is not a teacher account. The teacher panel is only for the teacher.':'Log in with the teacher account to open the teacher panel.')));
+    return false;
+  }
+  return true;
+}
+function viewTeacher(bar,main){
+  bar.append(h('button',{class:'btn sec sm',onclick:function(){go(currentStudent()?'home':'');}},icon('back',18),'Student view'),h('h1',null,'Teacher panel'));
+  if(!gateTeacher(main))return;
+  var tabs=[['lessons','Lessons and questions'],['students','Students and access'],['resets','Resets'],['settings','Settings']];
+  main.append(h('div',{class:'tabs',role:'tablist'},tabs.map(function(t){
+    return h('button',{class:'tab',role:'tab','aria-selected':UI.tab===t[0]?'true':'false',onclick:function(){UI.tab=t[0];UI.lastKey=null;scheduleRender();}},t[1]);
+  })));
+  var body=h('div',{class:'stack grid2'});
+  main.append(body);
+  if(UI.tab==='students')tabStudents(body);
+  else if(UI.tab==='resets')tabResets(body);
+  else if(UI.tab==='settings')tabSettings(body);
+  else tabLessons(body);
+}
+
+/* ----- Lessons and questions ----- */
+function tabLessons(body){
+  var n=dbNotice();if(n)body.append(n);
+  if(S.dbState==='loading'){body.append(loadingEl());return;}
+  var addIn=draftInput('newChapter',{id:'new-chapter',placeholder:'New chapter title','aria-label':'New chapter title'});
+  var addBtn=h('button',{class:'btn',onclick:function(){
+    var t=oneLine(addIn.value);
+    if(!t){addIn.focus();return;}
+    guard(function(){return addChapter(t);},'Chapter added').then(function(ok){if(ok)UI.drafts.newChapter='';scheduleRender();});
+  }},icon('plus',18),'Add chapter');
+  addIn.addEventListener('keydown',function(e){if(e.key==='Enter')addBtn.click();});
+  body.append(h('div',{class:'card stack full'},h('h2',null,'Chapters'),h('div',{class:'row'},addIn,addBtn),
+    h('p',{class:'hint'},'Lessons are numbered by position, like 1.1 and 1.2. The first lesson you ever add is free. Every later lesson starts as paid; tap the Free or Paid label to change it.')));
+  S.chapters.forEach(function(ch,ci){body.append(chapterCard(ch,ci));});
+  if(!S.chapters.length&&S.dbState==='ready')body.append(h('div',{class:'card empty full'},'No chapters yet. Add the first chapter above, then add lessons inside it.'));
+  if(S.orphans.length){
+    body.append(h('section',{class:'card chap'},h('div',{class:'thead'},h('h2',null,'Lessons without a chapter')),
+      S.orphans.map(function(l){return teacherLessonRow(l,0,1);})));
+  }
+}
+function chapterCard(ch,ci){
+  var ls=lessonsIn(ch.id);
+  var qn=ls.reduce(function(a,l){return a+l.questions.length;},0);
+  var head=h('div',{class:'thead'},h('span',{class:'no'},'Chapter '+S.chNo[ch.id]),fx(ch.title,'','h2'),
+    h('div',{class:'acts'},
+      h('button',{class:'btn sec sm sq','aria-label':'Move chapter up',disabled:ci===0,onclick:function(){guard(function(){return moveChapter(ch.id,-1);});}},icon('up',16)),
+      h('button',{class:'btn sec sm sq','aria-label':'Move chapter down',disabled:ci===S.chapters.length-1,onclick:function(){guard(function(){return moveChapter(ch.id,1);});}},icon('down',16)),
+      h('button',{class:'btn sec sm',onclick:function(){
+        askText('Rename chapter','Chapter title',ch.title,'Save').then(function(t){if(t&&t!==ch.title)guard(function(){return renameDoc('chapters',ch.id,t);},'Chapter renamed');});
+      }},'Rename'),
+      h('button',{class:'btn dline sm sq','aria-label':'Delete chapter',onclick:function(){
+        confirmBox('Delete the chapter “'+ch.title+'” with its '+ls.length+(ls.length===1?' lesson':' lessons')+' and '+qn+(qn===1?' question':' questions')+'? This cannot be undone.','Delete chapter',true).then(function(yes){
+          if(yes)guard(function(){return deleteChapter(ch.id);},'Chapter deleted');
+        });
+      }},icon('trash',16))));
+  var inp=draftInput('newLesson-'+ch.id,{id:'new-lesson-'+eid(ch.id),placeholder:'New lesson title','aria-label':'New lesson title in chapter '+S.chNo[ch.id]});
+  var add=h('button',{class:'btn sm',onclick:function(){
+    var t=oneLine(inp.value);
+    if(!t){inp.focus();return;}
+    guard(function(){return addLesson(ch.id,t);},'Lesson added').then(function(ok){if(ok)delete UI.drafts['newLesson-'+ch.id];scheduleRender();});
+  }},icon('plus',16),'Add lesson');
+  inp.addEventListener('keydown',function(e){if(e.key==='Enter')add.click();});
+  return h('section',{class:'card chap'},head,ls.map(function(l,i){return teacherLessonRow(l,i,ls.length);}),h('div',{class:'addrow'},inp,add));
+}
+function teacherLessonRow(l,i,count){
+  var qn=l.questions.length,numbered=!!S.lNo[l.id];
+  return h('div',{class:'tl'},
+    h('div',{class:'top'},h('span',{class:'tile'},S.lNo[l.id]||'\u2013'),fx(l.title,'t'),
+      h('button',{class:'btn sm','aria-label':'Open lesson '+(S.lNo[l.id]||''),onclick:function(){go('teacher-'+eid(l.id));}},'Open')),
+    h('div',{class:'acts'},
+      h('button',{class:'chip '+(l.free?'free':'paid'),title:l.free?'Free. Tap to make this lesson paid.':'Paid. Tap to make this lesson free.',
+        onclick:function(){guard(function(){return setLessonFree(l.id,!l.free);});}},l.free?'Free':'Paid'),
+      h('span',{class:'small muted'},qn+(qn===1?' question':' questions')),
+      h('span',{class:'sp'}),
+      numbered?h('button',{class:'btn sec sm sq','aria-label':'Move lesson up',disabled:i===0,onclick:function(){guard(function(){return moveLesson(l.id,-1);});}},icon('up',16)):null,
+      numbered?h('button',{class:'btn sec sm sq','aria-label':'Move lesson down',disabled:i===count-1,onclick:function(){guard(function(){return moveLesson(l.id,1);});}},icon('down',16)):null));
+}
+
+/* ----- One lesson ----- */
+function viewTeacherLesson(bar,main,r){
+  bar.append(backBtn('teacher','Teacher panel'));
+  if(!gateTeacher(main))return;
+  var l=r.lessonId&&S.lById[r.lessonId];
+  if(!l){main.append(S.dbState==='loading'?loadingEl():h('div',{class:'card empty'},'This lesson was not found. It may have been deleted.'));return;}
+  bar.append(h('h1',null,(S.lNo[l.id]||'')+' ',fx(l.title)));
+  /* tside: the lesson's own settings. The question list sits beside it from 900 px. */
+  var stack=h('div',{class:'tgrid'}),dn=dbNotice();
+  if(dn)stack.append(dn);
+  var tkey='lt-'+l.id;
+  var title=draftInput(tkey,{id:'lesson-title','aria-label':'Lesson title'},l.title);
+  var saveTitle=h('button',{class:'btn',onclick:function(){
+    var t=oneLine(title.value);
+    if(!t){title.focus();return;}
+    if(t===l.title){delete UI.drafts[tkey];scheduleRender();return;}
+    guard(function(){return renameDoc('lessons',l.id,t);},'Title saved').then(function(ok){if(ok)delete UI.drafts[tkey];scheduleRender();});
+  }},'Save title');
+  title.addEventListener('keydown',function(e){if(e.key==='Enter')saveTitle.click();});
+  var chSel=h('select',{id:'lesson-chapter','aria-label':'Chapter'},S.chapters.map(function(c){return h('option',{value:c.id,selected:c.id===l.chapterId},'Chapter '+S.chNo[c.id]+': '+c.title);}));
+  if(S.orphans.indexOf(l)>=0)chSel.insertBefore(h('option',{value:'',selected:true},'Choose a chapter'),chSel.firstChild);
+  chSel.addEventListener('change',function(){
+    if(!chSel.value||chSel.value===l.chapterId)return;
+    var cid=chSel.value;
+    guard(function(){return dbUpdate('lessons/'+l.id,{chapterId:cid,order:maxOrder(lessonsIn(cid))+1});},'Lesson moved');
+  });
+  var seg=h('div',{class:'seg',role:'group','aria-label':'Free or paid'},
+    h('button',{'aria-pressed':l.free?'true':'false',onclick:function(){if(!l.free)guard(function(){return setLessonFree(l.id,true);});}},'Free'),
+    h('button',{'aria-pressed':l.free?'false':'true',onclick:function(){if(l.free)guard(function(){return setLessonFree(l.id,false);});}},'Paid'));
+  stack.append(h('div',{class:'tside'},h('div',{class:'card stack'},h('h2',null,'Lesson'),
+    fieldEl('Title','lesson-title',h('div',{class:'row'},title,saveTitle)),
+    fieldEl('Chapter','lesson-chapter',chSel),
+    h('div',{class:'field'},h('span',{class:'lbl'},'Access'),seg),
+    h('div',null,h('button',{class:'btn dline sm',onclick:function(){
+      var n=l.questions.length;
+      confirmBox('Delete the lesson “'+l.title+'” and its '+n+(n===1?' question':' questions')+'? This cannot be undone.','Delete lesson',true).then(function(yes){
+        if(yes)guard(function(){return deleteLesson(l.id);},'Lesson deleted').then(function(ok){if(ok)go('teacher');});
+      });
+    }},icon('trash',16),'Delete lesson')))));
+  var qs=l.questions;
+  var qcard_=h('div',{class:'card stack'},h('h2',null,'Questions ('+qs.length+')'),
+    h('div',{class:'acts'},
+      h('button',{class:'btn sm',onclick:function(){openQuestionEditor(l.id,null,'mcq');}},icon('plus',16),'Multiple choice'),
+      h('button',{class:'btn sm',onclick:function(){openQuestionEditor(l.id,null,'num');}},icon('plus',16),'Number'),
+      h('button',{class:'btn sm soft',onclick:function(){openPasteMany(l.id);}},'Paste many questions')),
+    h('div',null,qs.length?qs.map(function(q,i){return questionRow(l,q,i,qs.length);}):h('p',{class:'muted'},'No questions yet. Add one above, or paste many at once.')));
+  stack.append(qcard_);
+  main.append(stack);
+}
+function questionRow(l,q,i,n){
+  return h('div',{class:'qr'},
+    h('span',{class:'n'},String(i+1)),
+    h('div',{class:'stack',style:'gap:6px'},
+      h('div',{class:'row wrap'},h('span',{class:'chip'},q.type==='mcq'?'Multiple choice':'Number'),q.video?h('span',{class:'chip'},icon('video',12),'Video'):null),
+      fx(q.text||'(no text)','tx'),
+      h('div',{class:'small muted'},'Answer: ',fx(answerText(q)))),
+    h('div',{class:'acts'},
+      h('button',{class:'btn sec sm',onclick:function(){openQuestionEditor(l.id,q,q.type);}},icon('edit',16),'Edit'),
+      h('button',{class:'btn sec sm sq','aria-label':'Move question up',disabled:i===0,onclick:function(){guard(function(){return shiftQuestion(l.id,q.id,-1);});}},icon('up',16)),
+      h('button',{class:'btn sec sm sq','aria-label':'Move question down',disabled:i===n-1,onclick:function(){guard(function(){return shiftQuestion(l.id,q.id,1);});}},icon('down',16)),
+      h('button',{class:'btn dline sm sq','aria-label':'Delete question',onclick:function(){
+        confirmBox('Delete question '+(i+1)+'? This cannot be undone.','Delete question',true).then(function(yes){
+          if(!yes)return;
+          guard(function(){return removeQuestion(l.id,q.id);},'Question deleted').then(function(ok){if(ok)dropAssets(assetIdsOf([q]));});
+        });
+      }},icon('trash',16))));
+}
+
+/* ----- Question editor ----- */
+var VIDEO_MAX=20*1024*1024;
+function openQuestionEditor(lessonId,existing,type){
+  var isNew=!existing,saved=false,busy=false,closed=false;
+  var f={
+    text:existing?(existing.text||''):'',
+    options:existing&&existing.type==='mcq'?(existing.options||[]).slice():['','','',''],
+    correct:existing&&existing.type==='mcq'?Number(existing.correct):-1,
+    answer:existing&&existing.type==='num'&&existing.answer!=null?String(existing.answer):'',
+    unit:existing&&existing.type==='num'?(existing.unit||''):'',
+    tol:existing&&existing.type==='num'&&existing.tolerance!=null?String(existing.tolerance):'',
+    explain:existing?(existing.explain||''):'',
+    video:existing&&existing.video?JSON.parse(JSON.stringify(existing.video)):null,
+    uploaded:[]
+  };
+  var m;
+  var err=h('p',{class:'err',role:'alert'});err.hidden=true;
+  function fail(t){err.textContent=t;err.hidden=false;err.scrollIntoView({block:'nearest'});}
+  /* text and live preview */
+  var text=h('textarea',{id:'qe-text',rows:'3',dir:'auto'});text.value=f.text;
+  var pvText=h('div',{class:'preview',dir:'auto'});
+  function paintTextPv(){pvText.innerHTML=fmt(f.text);}
+  text.addEventListener('input',function(){f.text=text.value;paintTextPv();});paintTextPv();
+  var explain=h('textarea',{id:'qe-explain',rows:'3',dir:'auto'});explain.value=f.explain;
+  var pvEx=h('div',{class:'preview',dir:'auto'});
+  function paintExPv(){pvEx.innerHTML=fmt(f.explain);}
+  explain.addEventListener('input',function(){f.explain=explain.value;paintExPv();});paintExPv();
+  var body=h('div',null,
+    fieldEl('Question','qe-text',text,'Formulas: H_2O, Mg^2+, ->  and <=> for equilibrium. Use _{...} or ^{...} for longer subscripts and superscripts.'),pvText);
+  /* answer area */
+  var typeArea=h('div');
+  var optsBox=h('div');
+  function paintOptions(){
+    optsBox.replaceChildren();
+    f.options.forEach(function(o,i){
+      var radio=h('input',{type:'radio',name:'qe-correct',id:'qe-r'+i,checked:f.correct===i,'aria-label':'Choice '+(i+1)+' is correct'});
+      radio.addEventListener('change',function(){f.correct=i;});
+      var inp=h('input',{type:'text',id:'qe-o'+i,dir:'auto','aria-label':'Choice '+(i+1),autocomplete:'off'});inp.value=o;
+      inp.addEventListener('input',function(){f.options[i]=inp.value;});
+      var rm=h('button',{class:'btn dline sm sq','aria-label':'Remove choice '+(i+1),disabled:f.options.length<=2,onclick:function(){
+        f.options.splice(i,1);
+        if(f.correct===i)f.correct=-1;else if(f.correct>i)f.correct--;
+        paintOptions();
+      }},icon('x',16));
+      optsBox.append(h('div',{class:'optedit'},h('label',{class:'rad',title:'Mark choice '+(i+1)+' as the correct one'},radio),inp,rm));
+    });
+    optsBox.append(h('button',{class:'btn sec sm',disabled:f.options.length>=6,onclick:function(){f.options.push('');paintOptions();}},icon('plus',16),'Add a choice'));
+  }
+  if(type==='mcq'){
+    paintOptions();
+    typeArea.append(h('div',{class:'field'},h('span',{class:'lbl'},'Choices. Select the circle next to the correct one.'),optsBox));
+  }else{
+    var ans=h('input',{type:'text',id:'qe-ans',inputmode:'decimal',autocomplete:'off',dir:'ltr'});ans.value=f.answer;
+    ans.addEventListener('input',function(){f.answer=ans.value;});
+    var unit=h('input',{type:'text',id:'qe-unit',autocomplete:'off',dir:'auto'});unit.value=f.unit;
+    unit.addEventListener('input',function(){f.unit=unit.value;});
+    var tol=h('input',{type:'text',id:'qe-tol',inputmode:'decimal',autocomplete:'off',dir:'ltr'});tol.value=f.tol;
+    tol.addEventListener('input',function(){f.tol=tol.value;});
+    typeArea.append(fieldEl('Correct answer (a number)','qe-ans',ans,'Use a dot for decimals, for example 0.25.'),
+      fieldEl('Unit shown after the answer box (optional)','qe-unit',unit),
+      fieldEl('Tolerance, plus or minus (optional)','qe-tol',tol,'Leave empty to accept only the exact number. With 0.05, an answer of 2.5 also accepts 2.45 to 2.55.'));
+  }
+  body.append(typeArea,fieldEl('Explanation shown after marking','qe-explain',explain),pvEx);
+  /* video */
+  var vStatus=h('div',{class:'small'});
+  var link=h('input',{type:'url',id:'qe-link',placeholder:'https://',autocomplete:'off',dir:'ltr'});
+  if(f.video&&f.video.link&&!f.video.assetId)link.value=f.video.link;
+  var vRemove=h('button',{class:'btn dline sm',onclick:function(){
+    f.video=null;link.value='';paintVideo();
+  }},'Remove video');
+  var upStatus=h('p',{class:'hint',role:'status'});
+  function paintVideo(){
+    vStatus.replaceChildren();
+    if(f.video&&f.video.assetId)vStatus.append(h('span',null,'Uploaded video: '+(f.video.name||'file')+' '),vRemove);
+    else if(f.video&&f.video.link)vStatus.append(h('span',{class:'pre'},'Video link: '+f.video.link+' '),vRemove);
+    else vStatus.append(h('span',{class:'muted'},'No video yet.'));
+  }
+  paintVideo();
+  link.addEventListener('input',function(){
+    var v=link.value.trim();
+    if(v)f.video={link:v};
+    else if(f.video&&!f.video.assetId)f.video=null;
+    paintVideo();
+  });
+  var vBlock=h('div',{class:'field'},h('span',{class:'lbl'},'Teacher video (optional)'),vStatus,
+    fieldEl('Link to a video (https://)','qe-link',link));
+  if(S.assets){
+    var file=h('input',{type:'file',id:'qe-file',accept:'video/mp4,video/webm,.mp4,.webm',hidden:true});
+    var pick=h('button',{class:'btn sec sm',onclick:function(){file.click();}},icon('upload',16),'Upload a video file');
+    file.addEventListener('change',function(){
+      var fl=file.files&&file.files[0];file.value='';
+      if(!fl)return;
+      var ext=(/\.([A-Za-z0-9]+)$/.exec(fl.name)||[])[1];ext=ext?ext.toLowerCase():'';
+      var ctype=fl.type==='video/mp4'||fl.type==='video/webm'?fl.type:(ext==='mp4'?'video/mp4':ext==='webm'?'video/webm':'');
+      if(!ctype){upStatus.textContent='Choose an MP4 or WebM video.';return;}
+      if(fl.size>VIDEO_MAX){upStatus.textContent='That file is '+(fl.size/1048576).toFixed(1)+' MB. The limit is 20 MB.';return;}
+      busy=true;pick.disabled=true;upStatus.textContent='Uploading '+fl.name+'. This can take a minute.';
+      Promise.resolve().then(function(){return S.assets.upload(fl,{type:ctype});}).then(function(r){
+        if(closed){dropAssets([r.id]);return;}
+        f.uploaded.push(r.id);
+        f.video={link:r.url,assetId:r.id,name:fl.name};
+        link.value='';upStatus.textContent='Uploaded. It is saved with the question when you press Save.';
+        paintVideo();
+      }).catch(function(e){
+        var c=e&&e.code;
+        upStatus.textContent=c==='too_large'?'That file is over the 20 MB limit.':c==='quota_or_state'?'The app’s video storage is full. Delete a video you no longer need.':c==='unsupported_type'?'Choose an MP4 or WebM video.':'The upload failed. Try again.';
+      }).then(function(){busy=false;if(!closed)pick.disabled=false;});
+    });
+    vBlock.append(h('div',{class:'acts'},pick,file),upStatus,h('p',{class:'hint'},'MP4 (H.264) plays on every phone, tablet and computer. WebM does not play on some iPhones and iPads. Up to 20 MB.'));
+  }else{
+    vBlock.append(h('p',{class:'hint'},'Uploading a video file is not available here. Paste a link instead.'));
+  }
+  body.append(vBlock,err);
+  function cleanupUploads(keep){return dropAssets(f.uploaded.filter(function(id){return id!==keep;}));}
+  function save(){
+    if(busy)return fail('Wait for the upload to finish.');
+    var t=f.text.trim();
+    if(!t)return fail('Type the question.');
+    var q={id:existing?existing.id:newId('q'),type:type,text:t};
+    if(type==='mcq'){
+      var opts=f.options.map(function(o){return String(o).trim();});
+      if(opts.some(function(o){return !o;}))return fail('Fill in every choice, or remove the empty ones.');
+      if(opts.length<2)return fail('Add at least two choices.');
+      if(f.correct<0||f.correct>=opts.length)return fail('Select the correct choice.');
+      q.options=opts;q.correct=f.correct;
+    }else{
+      var raw=f.answer.trim();
+      if(!raw)return fail('Type the correct answer.');
+      if(raw.indexOf(',')>=0)return fail('Use a dot for decimals in the answer, for example 1.5.');
+      var c=numCandidates(raw);
+      if(c.length!==1)return fail('The answer must be a number.');
+      q.answer=c[0];q.unit=f.unit.trim();
+      var tr=f.tol.trim();
+      if(tr){
+        if(tr.indexOf(',')>=0)return fail('Use a dot for decimals in the tolerance.');
+        var tc=numCandidates(tr);
+        if(tc.length!==1||tc[0]<0)return fail('The tolerance must be a number, zero or more.');
+        q.tolerance=tc[0];
+      }
+    }
+    q.explain=f.explain.trim();
+    var lv=link.value.trim(),vid=null;
+    if(lv){
+      if(!/^https:\/\/\S+$/i.test(lv))return fail('The video link must start with https://');
+      vid={link:lv};
+    }else if(f.video){vid=f.video;}
+    if(vid)q.video=vid;
+    err.hidden=true;
+    var oldAsset=existing&&existing.video&&existing.video.assetId,newAsset=vid&&vid.assetId;
+    saveBtn.disabled=true;
+    guard(function(){return upsertQuestion(lessonId,q);},isNew?'Question added':'Question saved').then(function(ok){
+      if(!ok){saveBtn.disabled=false;return;}
+      saved=true;
+      var drop=[];
+      if(oldAsset&&oldAsset!==newAsset)drop.push(oldAsset);
+      f.uploaded.forEach(function(id){if(id!==newAsset)drop.push(id);});
+      dropAssets(drop);
+      m.close();
+    });
+  }
+  var saveBtn=h('button',{class:'btn',onclick:save},isNew?'Add question':'Save question');
+  m=openModal(isNew?(type==='mcq'?'New multiple choice question':'New number question'):'Edit question',body,
+    [h('button',{class:'btn sec',onclick:function(){m.close();}},'Cancel'),saveBtn],
+    {noBackdrop:true,noEsc:true,onClose:function(){closed=true;if(!saved&&f.uploaded.length)cleanupUploads(null);}});
+}
+
+/* ----- Paste many questions ----- */
+var BULK_HELP='Q: question text\nA) choice\n*B) correct choice\nE: explanation\nV: https://video-link (optional)\n\nQ: number question\nANSWER: 2\nUNIT: mol\nTOLERANCE: 0.05 (optional)\nE: explanation';
+function openPasteMany(lessonId){
+  var m,plan=null,result=null;
+  var ta=h('textarea',{id:'bulk-text',rows:'12',dir:'auto','aria-label':'Questions to add'});
+  var out=h('div',{class:'stack'});
+  var addBtn=h('button',{class:'btn',disabled:true},'Add questions');
+  function reset(){plan=null;out.replaceChildren();addBtn.disabled=true;addBtn.textContent='Add questions';}
+  ta.addEventListener('input',function(){if(plan)reset();});
+  function item(cls,it,detail){return h('li',{class:cls},h('b',null,'Line '+it.line+': '),fx(it.title||'(empty)'),detail?h('div',{class:'small muted'},detail):null);}
+  function check(){
+    var parsed=parseBulk(ta.value);
+    if(!parsed.items.length){
+      out.replaceChildren(h('div',{class:'note warn'},'No questions found. Each question starts with Q: on its own line.'));
+      plan=null;addBtn.disabled=true;return;
+    }
+    var cur=(S.lById[lessonId]||{}).questions||[];
+    plan=planBulk(parsed,cur);
+    var lines=h('ul',{class:'pv'});
+    plan.add.forEach(function(it){lines.append(item('ok',it,it.warnings.join(' ')));});
+    plan.dup.forEach(function(it){lines.append(item('dup',it,'Already in this lesson. Skipped.'));});
+    plan.bad.forEach(function(it){lines.append(item('err',it,it.errors.join(' ')));});
+    out.replaceChildren(
+      h('div',{class:'row wrap'},h('span',{class:'chip free'},plan.add.length+' ready'),
+        plan.dup.length?h('span',{class:'chip paid'},plan.dup.length+' duplicate'+(plan.dup.length===1?'':'s')+' skipped'):null,
+        plan.bad.length?h('span',{class:'chip bad'},plan.bad.length+' need fixing'):null),
+      parsed.stray.length?h('div',{class:'note warn'},'Text before the first Q: was ignored (line '+parsed.stray[0]+').'):null,
+      plan.bad.length?h('p',{class:'hint'},'Questions that need fixing are not added. Fix them here and press Check again, or add the ready ones now.'):null,
+      lines);
+    addBtn.disabled=!plan.add.length;
+    addBtn.textContent=plan.add.length?'Add '+plan.add.length+(plan.add.length===1?' question':' questions'):'Nothing to add';
+  }
+  addBtn.addEventListener('click',function(){
+    if(!plan||!plan.add.length)return;
+    addBtn.disabled=true;
+    var qs=plan.add.map(function(it){return it.q;});
+    guard(function(){return addQuestions(lessonId,qs).then(function(r){result=r;});}).then(function(ok){
+      if(!ok){addBtn.disabled=false;return;}
+      m.close();
+      toast('Added '+result.added+(result.added===1?' question':' questions')+(result.skipped?' ('+result.skipped+' duplicate skipped)':'')+'.');
+    });
+  });
+  var body=h('div',{class:'stack'},
+    h('details',null,h('summary',null,'Format'),h('div',{class:'fmtbox'},BULK_HELP),
+      h('p',{class:'hint'},'Separate questions with a blank line. Put * before the correct choice. A question with no choices and an ANSWER line is a number question. Formulas: H_2O, Mg^2+, ->')),
+    fieldEl('Paste your questions','bulk-text',ta),
+    h('div',null,h('button',{class:'btn sec',onclick:check},'Check')),
+    out);
+  m=openModal('Paste many questions',body,[h('button',{class:'btn sec',onclick:function(){m.close();}},'Close'),addBtn],{noBackdrop:true,noEsc:true});
+}
+
+/* ----- Students and access ----- */
+function tabStudents(body){
+  var reqs=Object.keys(L.requests).map(studentById).filter(Boolean);
+  if(reqs.length){
+    var rc=h('div',{class:'card full'},h('h2',null,'Waiting for approval'));
+    reqs.forEach(function(s){
+      rc.append(h('div',{class:'kv'},h('div',{class:'sp'},h('b',{dir:'auto'},s.name),h('div',{class:'small muted'},(s.email||'')+' · asked on '+when(L.requests[s.id].at))),
+        h('button',{class:'btn sm',onclick:function(){guard(function(){return grantPaid(s.id,'teacher');},'Approved '+s.name);}},'Approve'),
+        h('button',{class:'btn sec sm',onclick:function(){guard(function(){delete L.requests[s.id];return dbDelete('requests/'+s.id);});}},'Dismiss')));
+    });
+    body.append(rc);
+  }
+  var sc=h('div',{class:'card'},h('h2',null,'Students ('+L.students.length+')'));
+  if(!L.students.length)sc.append(h('p',{class:'muted'},'No students yet. They appear here after they create an account.'));
+  L.students.forEach(function(s){
+    var paid=hasPaid(s.id),self=s.id===L.current;
+    sc.append(h('div',{class:'kv'},
+      h('div',{class:'sp'},h('b',{dir:'auto'},s.name),' ',self?h('span',{class:'chip'},'You'):null,' ',h('span',{class:'chip '+(paid?'free':'')},paid?'Paid access':'Free lessons only'),h('div',{class:'small muted'},s.email||'')),
+      h('div',{class:'acts'},
+        h('button',{class:'btn sec sm',onclick:function(){
+          if(paid)guard(function(){return revokePaid(s.id);},'Paid access removed for '+s.name);
+          else guard(function(){return grantPaid(s.id,'teacher');},'Paid access approved for '+s.name);
+        }},paid?'Remove paid access':'Approve paid access'),
+        s.email?h('button',{class:'btn sec sm',onclick:function(){
+          guard(function(){return resetPassword(s.email);},'Password reset email sent to '+s.name);
+        }},'Send password reset'):null,
+        self?null:h('button',{class:'btn dline sm sq','aria-label':'Delete '+s.name,onclick:function(){
+          confirmBox('Delete the student “'+s.name+'” and all of their progress? Their login itself stays in Firebase until you delete it there.','Delete student',true).then(function(yes){
+            if(!yes)return;
+            guard(function(){return deleteStudentData(s.id);},'Student deleted');
+          });
+        }},icon('trash',16)))));
+  });
+  body.append(sc);
+  var count=h('input',{type:'number',id:'code-count',min:'1',max:'50',value:'5','aria-label':'How many codes'});
+  var cc=h('div',{class:'card stack'},h('h2',null,'Access codes'),
+    h('p',{class:'hint'},'Each code unlocks all paid lessons for one student, once. Give a code to a student after they pay.'),
+    h('div',{class:'row'},count,h('button',{class:'btn',onclick:function(){
+      var n=Math.max(1,Math.min(50,parseInt(count.value,10)||1)),have={};
+      L.codes.forEach(function(c){have[normCode(c.code)]=1;});
+      var made=[];
+      for(var i=0;i<n;i++){var c;do{c=genCode();}while(have[normCode(c)]);have[normCode(c)]=1;made.push(c);}
+      guard(function(){
+        var b=needDb().batch();
+        made.forEach(function(c){b.set(needDb().doc('codes/'+normCode(c)),{code:c,createdAt:Date.now(),usedBy:null,usedAt:null});});
+        return b.commit();
+      },n+(n===1?' code created':' codes created'));
+    }},'Create codes')));
+  var unused=L.codes.filter(function(c){return !c.usedBy;});
+  if(unused.length)cc.append(h('div',null,h('button',{class:'btn sec sm',onclick:function(){copyText(unused.map(function(c){return c.code;}).join('\n'),'Codes');}},icon('copy',16),'Copy '+unused.length+' unused '+(unused.length===1?'code':'codes'))));
+  var codeList=h('div');
+  L.codes.forEach(function(c){
+    var who=c.usedBy?studentById(c.usedBy):null;
+    codeList.append(h('div',{class:'kv'},h('span',{class:'code sp'},c.code),
+      c.usedBy?h('span',{class:'chip'},'Used by '+(who?who.name:'a deleted student')):h('span',{class:'chip free'},'Unused'),
+      c.usedBy?null:h('button',{class:'btn sec sm sq','aria-label':'Copy code',onclick:function(){copyText(c.code,'Code');}},icon('copy',16)),
+      c.usedBy?null:h('button',{class:'btn dline sm sq','aria-label':'Remove code',onclick:function(){guard(function(){return dbDelete('codes/'+normCode(c.code));});}},icon('trash',16))));
+  });
+  if(L.codes.length)cc.append(codeList);
+  else cc.append(h('p',{class:'muted'},'No codes yet.'));
+  body.append(cc);
+}
+/* Removes a student's records. The Firebase login itself can only be removed in the Firebase console. */
+function deleteStudentData(uid){
+  var lids=Object.keys(L.progress[uid]||{});
+  var p=Promise.resolve();
+  lids.forEach(function(lid){p=p.then(function(){return dbDelete('users/'+uid+'/progress/'+lid);});});
+  return p.then(function(){return dbDelete('access/'+uid).catch(function(){});})
+    .then(function(){return dbDelete('requests/'+uid).catch(function(){});})
+    .then(function(){return dbDelete('users/'+uid);})
+    .then(function(){
+      if(S.progSubs[uid]){try{S.progSubs[uid]();}catch(e){}delete S.progSubs[uid];}
+      delete S.usersRaw[uid];clearStudentData(uid);rebuildStudents();
+    });
+}
+
+/* ----- Resets ----- */
+function selectOf(key,id,options,label){
+  var sel=h('select',{id:id,'aria-label':label},options.map(function(o){return h('option',{value:o[0],selected:UI.drafts[key]===o[0]},o[1]);}));
+  sel.addEventListener('change',function(){UI.drafts[key]=sel.value;});
+  return sel;
+}
+function tabResets(body){
+  body.append(h('div',{class:'note'},'Resets clear a student’s saved answers. Chapters, lessons and questions are not touched.'));
+  var students=L.students.map(function(s){return [s.id,s.name+(s.email?' ('+s.email+')':'')];});
+  var lessons=S.lessons.filter(function(l){return S.lNo[l.id];}).map(function(l){return [l.id,S.lNo[l.id]+' '+l.title];});
+  function pick(key,list){var v=UI.drafts[key];return list.some(function(o){return o[0]===v;})?v:(list[0]?list[0][0]:null);}
+  var c1=h('div',{class:'card stack'},h('h2',null,'Reset one lesson'),h('p',{class:'hint'},'Clears one student’s answers in one lesson so they can do it again.'));
+  if(!students.length||!lessons.length){c1.append(h('p',{class:'muted'},!students.length?'No students yet.':'No lessons yet.'));}
+  else{
+    UI.drafts['rs-student']=pick('rs-student',students);UI.drafts['rs-lesson']=pick('rs-lesson',lessons);
+    c1.append(fieldEl('Student','rs-student',selectOf('rs-student','rs-student',students,'Student')),
+      fieldEl('Lesson','rs-lesson',selectOf('rs-lesson','rs-lesson',lessons,'Lesson')),
+      h('div',null,h('button',{class:'btn',onclick:function(){
+        var sid=UI.drafts['rs-student'],lid=UI.drafts['rs-lesson'],s=studentById(sid),l=S.lById[lid];
+        if(!s||!l)return;
+        confirmBox('Reset lesson '+S.lNo[l.id]+' for '+s.name+'? Their answers in this lesson will be cleared.','Reset lesson',true).then(function(yes){
+          if(!yes)return;
+          guard(function(){return dbDelete('users/'+sid+'/progress/'+lid).then(function(){if(L.progress[sid])delete L.progress[sid][lid];delete UI.lessonIdx[lid];UI.mp=null;UI.q.key=null;});},'Lesson reset for '+s.name).then(function(){scheduleRender();});
+        });
+      }},'Reset this lesson')));
+  }
+  body.append(c1);
+  var c2=h('div',{class:'card stack'},h('h2',null,'Reset all of a student’s progress'),h('p',{class:'hint'},'Clears every answer for one student. Their account and paid access stay.'));
+  if(!students.length)c2.append(h('p',{class:'muted'},'No students yet.'));
+  else{
+    UI.drafts['ra-student']=pick('ra-student',students);
+    c2.append(fieldEl('Student','ra-student',selectOf('ra-student','ra-student',students,'Student')),
+      h('div',null,h('button',{class:'btn',onclick:function(){
+        var sid=UI.drafts['ra-student'],s=studentById(sid);
+        if(!s)return;
+        confirmBox('Clear all progress for '+s.name+'? This cannot be undone.','Reset progress',true).then(function(yes){
+          if(!yes)return;
+          var lids=Object.keys(L.progress[sid]||{}),p=Promise.resolve();
+          guard(function(){
+            lids.forEach(function(lid){p=p.then(function(){return dbDelete('users/'+sid+'/progress/'+lid);});});
+            return p.then(function(){delete L.progress[sid];UI.lessonIdx={};UI.mp=null;UI.q.key=null;});
+          },'Progress cleared for '+s.name).then(function(){scheduleRender();});
+        });
+      }},'Reset all progress')));
+  }
+  body.append(c2);
+}
+
+
+/* ----- Import from a lessons file ----- */
+function importPlan(d){
+  var okId=/^[A-Za-z0-9_-]{1,40}$/;
+  if(!d||d.format!=='chemtrack-lessons-1'||!Array.isArray(d.chapters)||!Array.isArray(d.lessons))return {error:'This is not a ChemTrack lessons file.'};
+  var chs=d.chapters,lss=d.lessons,newCh=[],newLs=[],skipped=0,qs=0;
+  for(var i=0;i<chs.length;i++){
+    var c=chs[i];
+    if(!c||!okId.test(String(c.id))||typeof c.title!=='string'||!c.title.trim())return {error:'A chapter in the file is not valid.'};
+    if(!S.chapters.some(function(x){return x.id===c.id;}))newCh.push({id:c.id,title:c.title.trim(),order:Number(c.order)||0});
+  }
+  for(var j=0;j<lss.length;j++){
+    var l=lss[j];
+    if(!l||!okId.test(String(l.id))||!okId.test(String(l.chapterId))||typeof l.title!=='string'||!Array.isArray(l.questions))return {error:'A lesson in the file is not valid.'};
+    if(!S.chapters.some(function(x){return x.id===l.chapterId;})&&!newCh.some(function(c){return c.id===l.chapterId;}))return {error:'A lesson points to a chapter that is not in the file or the app.'};
+    var bad=l.questions.some(function(q){return !q||!okId.test(String(q.id))||(q.type!=='mcq'&&q.type!=='num')||typeof q.text!=='string';});
+    if(bad)return {error:'A question in lesson “'+l.title+'” is not valid.'};
+    if(JSON.stringify(l.questions).length>240000)return {error:'Lesson “'+l.title+'” is too large.'};
+    if(S.lById[l.id]){skipped++;continue;}
+    newLs.push({id:l.id,chapterId:l.chapterId,title:l.title.trim(),order:Number(l.order)||0,free:l.free===true,questions:l.questions});qs+=l.questions.length;
+  }
+  return {newChapters:newCh,newLessons:newLs,skipped:skipped,qs:qs};
+}
+function runImport(r){
+  var p=Promise.resolve();
+  r.newChapters.forEach(function(c){p=p.then(function(){return dbSet('chapters/'+c.id,{title:c.title,order:c.order});});});
+  r.newLessons.forEach(function(l){
+    p=p.then(function(){return dbSet('lessonQs/'+l.id,{questions:l.questions});})
+       .then(function(){return dbSet('lessons/'+l.id,{chapterId:l.chapterId,title:l.title,order:l.order,free:l.free,qCount:l.questions.length});});
+  });
+  return p;
+}
+
+/* ----- Settings ----- */
+function tabSettings(body){
+  var dn=dbNotice();if(dn)body.append(dn);
+  var tag=draftInput('set-tagline',{id:'set-tagline',maxlength:'80',dir:'auto'},S.settings.tagline);
+  var plan=draftInput('set-plan',{id:'set-plan',maxlength:'120',dir:'auto',placeholder:'For example: Yearly access'},S.settings.plan);
+  var pay=h('textarea',{id:'set-pay',rows:'7',dir:'auto',placeholder:'Where and how students pay, for example an InstaPay address or bank account details.'});
+  pay.value=UI.drafts['set-pay']!==undefined?UI.drafts['set-pay']:S.settings.payment;
+  pay.addEventListener('input',function(){UI.drafts['set-pay']=pay.value;});
+  body.append(h('div',{class:'card stack'},h('h2',null,'What students see'),
+    fieldEl('Line under the app name','set-tagline',tag),
+    fieldEl('Plan line on the unlock screen','set-plan',plan,'For example the plan and price. Leave empty to hide it.'),
+    fieldEl('Payment instructions','set-pay',pay,'Shown on the unlock screen. Payment happens outside the app.'),
+    h('div',null,h('button',{class:'btn',onclick:function(){
+      var obj={tagline:oneLine(tag.value)||DEFAULT_SETTINGS.tagline,plan:oneLine(plan.value),payment:pay.value.trim()};
+      guard(function(){return saveSettings(obj);},'Settings saved').then(function(ok){
+        if(ok){delete UI.drafts['set-tagline'];delete UI.drafts['set-plan'];delete UI.drafts['set-pay'];}
+        scheduleRender();
+      });
+    }},'Save settings'))));
+  var file=h('input',{type:'file',id:'imp-file',accept:'.json,application/json','aria-label':'Lessons file'});
+  var impOut=h('p',{class:'hint'});
+  file.addEventListener('change',function(){
+    var f=file.files&&file.files[0];if(!f)return;
+    f.text().then(function(txt){
+      var d;try{d=JSON.parse(txt);}catch(e){impOut.textContent='This file is not a lessons file (it could not be read).';return;}
+      var r=importPlan(d);
+      if(r.error){impOut.textContent=r.error;return;}
+      var msg='Add '+r.newLessons.length+' new lesson'+(r.newLessons.length===1?'':'s')+' with '+r.qs+' questions'+(r.skipped?' ('+r.skipped+' already here, left unchanged)':'')+'?';
+      if(!r.newLessons.length&&!r.newChapters.length){impOut.textContent='Everything in this file is already in your app.';return;}
+      confirmBox(msg,'Import',false).then(function(yes){
+        if(!yes)return;
+        guard(function(){return runImport(r);},'Lessons imported').then(function(){file.value='';impOut.textContent='';});
+      });
+    });
+  });
+  body.append(h('div',{class:'card stack'},h('h2',null,'Import lessons from a file'),
+    h('p',{class:'hint'},'Adds chapters, lessons and questions from a ChemTrack lessons file. Lessons you already have are never changed.'),
+    fieldEl('Lessons file','imp-file',file),impOut));
+  body.append(h('div',{class:'card stack'},h('h2',null,'Where things are saved'),
+    h('p',null,'Everything is saved in your Firebase project: chapters, lessons, questions, settings, student accounts, progress, paid access and codes. Paid lessons are locked on the server, so only approved students can read them.'),
+    h('p',null,'Videos are added as https links (for example an unlisted YouTube video).')));
+}
+
+/* ===== Start ===== */
+window.addEventListener('hashchange',scheduleRender);
+render();
+startData();
+})();
+</script>
+
+</body>
+</html>
